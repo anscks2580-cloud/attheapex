@@ -1,0 +1,33 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signed() { return request.auth != null; }
+    function me() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
+    function isStaff() {
+      return signed() && (request.auth.token.email == 'admin@attheapex.co.kr'
+        || (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) && me().role in ['admin', 'teacher'] && me().active != false));
+    }
+    // 5기가 넘으면 새 파일을 받지 않음
+    function hasRoom() {
+      return !firestore.exists(/databases/(default)/documents/apexUsage/main)
+        || firestore.get(/databases/(default)/documents/apexUsage/main).data.storageBytes + request.resource.size <= 5000000000;
+    }
+
+    // 강의 PDF 자료: 로그인한 회원만 열람, 관리부 · 선생님만 올림 (한 개 100메가)
+    match /apex/pdfs/{lectureId}/{file} {
+      allow read: if signed();
+      allow create: if isStaff() && hasRoom() && request.resource.size <= 100 * 1024 * 1024 && request.resource.contentType == 'application/pdf';
+      allow update, delete: if false;
+    }
+    // 강의 썸네일: 관리부 · 선생님만 올림 (한 장 5메가)
+    match /apex/thumbs/{file} {
+      allow read: if true;
+      allow create: if isStaff() && hasRoom() && request.resource.size <= 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
+    // 그 밖의 위치는 모두 막음
+    match /{all=**} {
+      allow read, write: if false;
+    }
+  }
+}

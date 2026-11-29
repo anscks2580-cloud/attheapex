@@ -66,6 +66,11 @@ service cloud.firestore {
       allow create: if isStaff() || (ownWrite() && me().role == 'parent');
       allow update, delete: if isStaff();
     }
+    // 강의실: 학년별 강의 · 영상 · PDF (만들기 · 수정 · 삭제는 서버 기능에서만)
+    match /lectures/{id}     { allow read: if isStaff() || (isMember() && resource.data.published == true); allow write: if false; }
+    match /lectureItems/{id} { allow read: if isStaff() || (isMember() && resource.data.published == true); allow write: if false; }
+    match /apexUsage/{id}    { allow read: if isStaff(); allow write: if false; }
+    match /apexSystem/{id}   { allow read, write: if false; }
     // 관리부 전용
     match /schedule/{id} { allow read, write: if isStaff(); }
     match /daily/{id}    { allow read, write: if isStaff(); }
