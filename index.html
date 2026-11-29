@@ -1657,7 +1657,11 @@ const lthumb=l=>(l.thumbMode==='custom'&&l.thumbUrl)?l.thumbUrl:(l.autoThumb||''
 const fmtB=b=>{b=b||0;return b>=1e9?(b/1e9).toFixed(1)+'기가':b>=1e6?Math.round(b/1e6)+'메가':Math.max(1,Math.round(b/1e3))+'킬로'};
 const GCOL={초:'#2f8f6a',중:'#2b6cb0',고:'#7c3aed'};
 const gpill=g=>`<span class="pill" style="background:${GCOL[String(g)[0]]||'#555'};color:#fff">${esc(g)}</span>`;
-const callFn=async(n,d)=>{try{return (await firebase.app().functions('asia-northeast3').httpsCallable(n,{timeout:300000})(d||{})).data}catch(e){console.error(n,e);toast(e.message||'처리하지 못했어요');e.__shown=true;throw e}};
+const KOERR={'internal':'서버에서 처리하지 못했어요 · 잠시 후 다시 시도해 주세요','unavailable':'서버에 연결하지 못했어요 · 인터넷 연결을 확인해 주세요','deadline-exceeded':'서버 응답이 늦어요 · 잠시 후 다시 시도해 주세요','unauthenticated':'로그인이 필요해요 · 다시 로그인해 주세요','permission-denied':'권한이 없어요','not-found':'찾을 수 없어요 · 새로고침해 주세요','resource-exhausted':'저장 공간이 부족해요','invalid-argument':'입력한 내용을 확인해 주세요','failed-precondition':'설정이 아직 끝나지 않았어요 · 관리자에게 문의해 주세요','unauthorized':'올릴 권한이 없거나 저장 공간이 가득 찼어요','quota-exceeded':'저장 공간이 부족해요','canceled':'취소됐어요','retry-limit-exceeded':'인터넷이 불안정해 올리지 못했어요 · 다시 시도해 주세요','unknown':'알 수 없는 오류가 났어요 · 다시 시도해 주세요'};
+function koErr(e){const code=String((e&&e.code)||'').replace(/^(functions|storage)\//,'');const m=String((e&&e.message)||'');
+  if(/[가-힣]/.test(m))return m;
+  return KOERR[code]||KOERR[m.toLowerCase()]||(/network|failed to fetch/i.test(m)?KOERR.unavailable:'처리하지 못했어요 · 다시 시도해 주세요')}
+const callFn=async(n,d)=>{try{return (await firebase.app().functions('asia-northeast3').httpsCallable(n,{timeout:300000})(d||{})).data}catch(e){console.error(n,e);const k=koErr(e);try{e.message=k}catch(x){}toast(k);e.__shown=true;throw e}};
 const STO=()=>firebase.storage();
 let TUSP=null;function loadTus(){return TUSP||(TUSP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tus-js-client@4.2.3/dist/tus.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}))}
 
@@ -1757,9 +1761,9 @@ async function upVideo(lid,file){
     await loadTus();UPS[k].state='올리는 중';upPaint(k);
     await new Promise((ok,no)=>{const up=new tus.Upload(file,{uploadUrl:r.uploadLink,endpoint:r.uploadLink,chunkSize:64*1024*1024,retryDelays:[0,3000,5000,10000,20000,60000],metadata:{filename:file.name,filetype:file.type},
       onError:no,onProgress:(a,b)=>{UPS[k].pct=Math.floor(a/b*100);upPaint(k)},onSuccess:ok});up.start()});
-    UPS[k].pct=100;UPS[k].state='다 올라갔어요 · 비메오 변환 중';upPaint(k);toast(file.name+' 업로드 완료 · 변환이 끝나면 「시청 가능」으로 바뀌어요');
+    UPS[k].pct=100;UPS[k].state='다 올라갔어요 · 비메오 변환 중';upPaint(k);toast('영상 올리기 성공 · '+file.name+' · 변환이 끝나면 「시청 가능」으로 바뀌어요');
     pollItem(r.itemId,0);upDone(k,4000);
-  }catch(e){UPS[k].state='실패 · '+(e.message||'다시 시도해 주세요');upPaint(k);toast(UPS[k].state);upDone(k,8000)}
+  }catch(e){UPS[k].state='실패 · '+koErr(e);upPaint(k);toast(UPS[k].state);upDone(k,8000)}
 }
 async function upPdf(lid,file){
   const k=nid('u');UPS[k]={lid,kind:'pdf',name:file.name,size:file.size,pct:0,state:'올리는 중'};render();
@@ -1772,8 +1776,8 @@ async function upPdf(lid,file){
     await new Promise((ok,no)=>{const t=STO().ref(path).put(file,{contentType:'application/pdf'});t.on('state_changed',s=>{UPS[k].pct=Math.floor(s.bytesTransferred/s.totalBytes*100);upPaint(k)},no,ok)});
     UPS[k].state='등록 중';upPaint(k);
     await callFn('apexPdfDone',{lectureId:lid,path,title:file.name.replace(/\.pdf$/i,''),fileName:file.name});
-    UPS[k].state='완료';upPaint(k);upDone(k);
-  }catch(e){UPS[k].state='실패 · '+(e.message||'다시 시도해 주세요');upPaint(k);toast(UPS[k].state);upDone(k,8000)}
+    UPS[k].state='완료';upPaint(k);upDone(k);toast('자료 올리기 성공 · '+file.name);
+  }catch(e){UPS[k].state='실패 · '+koErr(e);upPaint(k);toast(UPS[k].state);upDone(k,8000)}
 }
 async function pollItem(id,n){
   if(n>80)return;
@@ -1829,9 +1833,9 @@ Object.assign(ACT,{
   lopen(v){st.lsel=v;ENTER=true;render();window.scrollTo(0,0)},
   lback(){st.lsel='';render()},
   async ldel(v){const l=lecOf(v);if(!l)return;const n=itemsOf(v).length;if(!confirm(`「${l.title}」 강의를 지울까요?\n안에 든 영상 · 자료 ${n}개도 비메오와 저장소에서 함께 지워지고 되돌릴 수 없어요.`))return;
-    toast('지우는 중이에요…');await callFn('apexLectureDelete',{id:v});st.lsel='';render();toast('강의를 지웠어요')},
+    toast('지우는 중이에요…');await callFn('apexLectureDelete',{id:v});st.lsel='';render();toast('강의 삭제 완료')},
   async lidel(v){const x=st.litems.find(i=>i.id===v);if(!x||!confirm(`「${x.title}」을(를) 지울까요?\n${x.kind==='video'?'비메오에서도 지워지고':'저장소에서도 지워지고'} 되돌릴 수 없어요.`))return;
-    await callFn('apexItemDelete',{itemId:v});toast('지웠어요')},
+    await callFn('apexItemDelete',{itemId:v});toast('삭제 완료')},
   lren(v){const x=st.litems.find(i=>i.id===v);if(!x)return;modal(`<h3>이름 바꾸기</h3><form data-form="lren"><input type="hidden" name="id" value="${x.id}"><div class="f"><label>${x.kind==='video'?'영상':'자료'} 제목</label><input name="title" required maxlength="120" value="${esc(x.title)}"></div><button class="btn" style="width:100%">저장</button></form>`)},
   async lup(v){lmoveOrder(v,-1)},async ldown(v){lmoveOrder(v,1)},
   async lview(v){const x=st.litems.find(i=>i.id===v);if(!x)return;
@@ -1854,15 +1858,15 @@ Object.assign(SUB,{
           const path=`apex/thumbs/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;const ref=STO().ref(path);
           await ref.put(LTHUMB,{contentType:LTHUMB.type||'image/jpeg'});d.thumbPath=path;d.thumbUrl=await ref.getDownloadURL()}
         else if(!(prev&&prev.thumbPath))throw new Error('썸네일 그림을 골라 주세요');}
-      const r=await callFn('apexLectureSave',d);LTHUMB=null;closeModal();if(!fd.id)st.lsel=r.id;render();toast(fd.id?'강의 정보를 저장했어요':'강의를 만들었어요 · 이제 영상 · 자료를 올려 주세요')}
-    catch(e){if(!(e&&e.__shown))toast((e&&e.message)||'저장하지 못했어요');b.disabled=false;b.textContent='다시 저장'}},
-  async lren(f,fd){const b=f.querySelector('button');b.disabled=true;try{await callFn('apexItemUpdate',{itemId:fd.id,title:fd.title});closeModal();toast('이름을 바꿨어요 · 비메오에도 같이 바뀌어요')}catch(e){b.disabled=false}},
+      const r=await callFn('apexLectureSave',d);LTHUMB=null;closeModal();if(!fd.id)st.lsel=r.id;render();toast(fd.id?'강의 정보 저장 완료':'강의 만들기 성공 · 이제 영상 · 자료를 올려 주세요')}
+    catch(e){if(!(e&&e.__shown))toast(koErr(e));b.disabled=false;b.textContent='다시 저장'}},
+  async lren(f,fd){const b=f.querySelector('button');b.disabled=true;try{await callFn('apexItemUpdate',{itemId:fd.id,title:fd.title});closeModal();toast('이름 바꾸기 완료 · 비메오에도 같이 바뀌어요')}catch(e){b.disabled=false}},
 });
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset&&el.dataset.lchg;if(!k)return;
   if(k==='lteacher'){st.lt=el.value;render()}
   else if(k==='vfile'||k==='pfile'){const fs=[...(el.files||[])];const lid=el.dataset.id;el.value='';fs.forEach(f=>k==='vfile'?upVideo(lid,f):upPdf(lid,f))}
   else if(k==='thumb'){const f=el.files&&el.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast('그림 파일만 올릴 수 있어요');return}LTHUMB=f;const p=$('#lthumbp');if(p){p.src=URL.createObjectURL(f);p.style.visibility='visible'}const r=document.querySelector('input[name=thumbMode][value=custom]');if(r)r.checked=true}
-  else if(k==='lmove'){const to=el.value;if(!to)return;callFn('apexItemUpdate',{itemId:el.dataset.id,lectureId:to}).then(()=>toast('다른 강의로 옮겼어요')).catch(()=>{});}
+  else if(k==='lmove'){const to=el.value;if(!to)return;callFn('apexItemUpdate',{itemId:el.dataset.id,lectureId:to}).then(()=>toast('다른 강의로 옮기기 완료')).catch(()=>{});}
 });
 
 /* 메뉴 연결 */
