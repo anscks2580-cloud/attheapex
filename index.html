@@ -1650,11 +1650,15 @@ st.lectures=[];st.litems=[];st.usage=null;st.lsel='';st.lg='전체';st.lt='';
 const UPS={};let LTHUMB=null,LPOLL=null;
 const isAdm=()=>!!(ME&&ME.role==='admin');
 const myTid=()=>ME?(ME.tid||ME.uid):'';
-const myLecs=()=>st.lectures.filter(l=>isAdm()||l.teacherId===myTid());
+const isMat=()=>['amaterials','tmaterials','materials'].includes(st.menu[st.role]);
+const ltype=l=>l.type==='material'?'material':'lecture';
+const curType=()=>isMat()?'material':'lecture';
+const W=()=>isMat()?{n:'자료집',list:'자료집 목록',menu:'수업자료 관리',desc:'학년별로 자료집을 만들고 수업자료 PDF를 올려요 · 학생은 본인 학년 자료만 보여요',neu:'+ 새 자료집 만들기',empty:'아직 만든 자료집이 없어요 · 「새 자료집 만들기」로 시작해 주세요'}:{n:'강의',list:'강의 목록',menu:'강의 관리',desc:'강의를 만들고 영상 · PDF 자료를 올려요 · 학생은 본인 학년 강의만 보여요',neu:'+ 새 강의 만들기',empty:'아직 만든 강의가 없어요 · 「새 강의 만들기」로 시작해 주세요'};
+const myLecs=()=>st.lectures.filter(l=>ltype(l)===curType()&&(isAdm()||l.teacherId===myTid()));
 const lecOf=id=>st.lectures.find(l=>l.id===id);
 const itemsOf=id=>st.litems.filter(x=>x.lectureId===id).sort((a,b)=>(a.order||0)-(b.order||0));
 const lthumb=l=>(l.thumbMode==='custom'&&l.thumbUrl)?l.thumbUrl:(l.autoThumb||'');
-const fmtB=b=>{b=b||0;return b>=1e9?(b/1e9).toFixed(1)+'기가':b>=1e6?Math.round(b/1e6)+'메가':Math.max(1,Math.round(b/1e3))+'킬로'};
+const fmtB=b=>{b=b||0;return b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':b>0?Math.max(1,Math.round(b/1e3))+' KB':'0 MB'};
 const GCOL={초:'#2f8f6a',중:'#2b6cb0',고:'#7c3aed'};
 const gpill=g=>`<span class="pill" style="background:${GCOL[String(g)[0]]||'#555'};color:#fff">${esc(g)}</span>`;
 const KOERR={'internal':'서버에서 처리하지 못했어요 · 잠시 후 다시 시도해 주세요','unavailable':'서버에 연결하지 못했어요 · 인터넷 연결을 확인해 주세요','deadline-exceeded':'서버 응답이 늦어요 · 잠시 후 다시 시도해 주세요','unauthenticated':'로그인이 필요해요 · 다시 로그인해 주세요','permission-denied':'권한이 없어요','not-found':'찾을 수 없어요 · 새로고침해 주세요','resource-exhausted':'저장 공간이 부족해요','invalid-argument':'입력한 내용을 확인해 주세요','failed-precondition':'설정이 아직 끝나지 않았어요 · 관리자에게 문의해 주세요','unauthorized':'올릴 권한이 없거나 저장 공간이 가득 찼어요','quota-exceeded':'저장 공간이 부족해요','canceled':'취소됐어요','retry-limit-exceeded':'인터넷이 불안정해 올리지 못했어요 · 다시 시도해 주세요','unknown':'알 수 없는 오류가 났어요 · 다시 시도해 주세요'};
@@ -1698,30 +1702,30 @@ function vLectures(){
   const tsel=isAdm()?`<select data-lchg="lteacher" style="max-width:180px"><option value="">선생님 전체</option>${st.teachers.map(t=>`<option value="${t.id}" ${st.lt===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:'';
   const groups=GRADES.filter(g=>ls.some(l=>l.grade===g)).map(g=>{
     const gl=ls.filter(l=>l.grade===g).sort((a,b)=>(a.order||0)-(b.order||0)||String(a.title).localeCompare(String(b.title)));
-    return `<div style="margin-top:22px"><h3 class="row" style="gap:8px">${gpill(g)} <span>${gl.length}개 강의</span></h3><div class="grid lgrid">${gl.map(lecCard).join('')}</div></div>`}).join('');
-  return `<h2>강의 관리</h2><p class="desc">강의를 만들고 영상 · PDF 자료를 올려요 · 학생은 본인 학년 강의만 보여요</p>
+    return `<div style="margin-top:22px"><h3 class="row" style="gap:8px">${gpill(g)} <span>${gl.length}개 ${W().n}</span></h3><div class="grid lgrid">${gl.map(lecCard).join('')}</div></div>`}).join('');
+  return `<h2>${W().menu}</h2><p class="desc">${W().desc}</p>
   ${usageCard()}
-  <div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div class="row" style="flex-wrap:wrap;gap:6px">${tabs}</div><div style="display:flex;gap:8px;align-items:center;margin-left:auto">${tsel}<button class="btn" data-act="lnew">+ 새 강의 만들기</button></div></div></div>
-  ${groups||'<div class="card empty">아직 만든 강의가 없어요 · 「새 강의 만들기」로 시작해 주세요</div>'}`;
+  <div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><div class="row" style="flex-wrap:wrap;gap:6px">${tabs}</div><div style="display:flex;gap:8px;align-items:center;margin-left:auto">${tsel}<button class="btn" data-act="lnew">${W().neu}</button></div></div></div>
+  ${groups||`<div class="card empty">${W().empty}</div>`}`;
 }
 function lecCard(l){
   const its=itemsOf(l.id),nv=its.filter(x=>x.kind==='video').length,np=its.filter(x=>x.kind==='pdf').length,th=lthumb(l);
-  return `<button class="vcard" style="text-align:left;padding:0;cursor:pointer" data-act="lopen" data-v="${l.id}"><div class="vthumb" style="${th?`background:#111 url('${esc(th)}') center/cover`:''}">${th?'':'▶'}<span>영상 ${nv} · 자료 ${np}</span></div>
+  return `<button class="vcard" style="text-align:left;padding:0;cursor:pointer" data-act="lopen" data-v="${l.id}">${ltype(l)==='material'?`<div class="vthumb" style="background:linear-gradient(135deg,#2d4a3e,#5b8c74)">📄<span>자료 ${np}개</span></div>`:`<div class="vthumb" style="${th?`background:#111 url('${esc(th)}') center/cover`:''}">${th?'':'▶'}<span>영상 ${nv} · 자료 ${np}</span></div>`}
   <div class="vbody"><div class="row" style="gap:6px;margin-bottom:6px">${gpill(l.grade)}${l.published===false?'<span class="pill warn">비공개</span>':'<span class="pill ok">공개</span>'}</div><b style="font-size:14.5px">${esc(l.title)}</b><div class="muted" style="margin-top:4px">${esc(l.teacherName||'')} 선생님</div></div></button>`;
 }
 function vLecDetail(l){
-  const its=itemsOf(l.id),th=lthumb(l);
+  const its=itemsOf(l.id),th=lthumb(l),mat=ltype(l)==='material';
   const others=myLecs().filter(x=>x.id!==l.id);
   const ups=Object.entries(UPS).filter(([k,u])=>u.lid===l.id);
   const SP={uploading:'<span class="pill warn">올리는 중</span>',processing:'<span class="pill blue">변환 중</span>',ready:'<span class="pill ok">시청 가능</span>',failed:'<span class="pill bad">실패</span>'};
-  return `<div class="row" style="margin-bottom:12px"><button class="btn sm line" data-act="lback">← 강의 목록</button></div>
+  return `<div class="row" style="margin-bottom:12px"><button class="btn sm line" data-act="lback">← ${W().list}</button></div>
   <div class="card"><div class="row" style="gap:18px;align-items:flex-start;flex-wrap:wrap">
-    <div class="vthumb" style="width:260px;max-width:100%;border-radius:12px;${th?`background:#111 url('${esc(th)}') center/cover`:''}">${th?'':'▶'}</div>
-    <div style="flex:1;min-width:220px"><div class="row" style="gap:6px">${gpill(l.grade)}${l.published===false?'<span class="pill warn">비공개 · 학생에게 안 보여요</span>':'<span class="pill ok">공개</span>'}<span class="pill">${l.thumbMode==='custom'?'썸네일 직접 올림':'썸네일 자동 (첫 영상 장면)'}</span></div>
+    ${mat?`<div class="vthumb" style="width:200px;max-width:100%;border-radius:12px;background:linear-gradient(135deg,#2d4a3e,#5b8c74)">📄</div>`:`<div class="vthumb" style="width:260px;max-width:100%;border-radius:12px;${th?`background:#111 url('${esc(th)}') center/cover`:''}">${th?'':'▶'}</div>`}
+    <div style="flex:1;min-width:220px"><div class="row" style="gap:6px">${gpill(l.grade)}${l.published===false?'<span class="pill warn">비공개 · 학생에게 안 보여요</span>':'<span class="pill ok">공개</span>'}${mat?'':`<span class="pill">${l.thumbMode==='custom'?'썸네일 직접 올림':'썸네일 자동 (첫 영상 장면)'}</span>`}</div>
       <h2 style="margin:10px 0 4px">${esc(l.title)}</h2><div class="muted">${esc(l.teacherName||'')} 선생님</div>${l.desc?`<p style="white-space:pre-line;margin:10px 0 0">${esc(l.desc)}</p>`:''}
-      <div class="row" style="gap:8px;margin-top:14px"><button class="btn sm" data-act="ledit" data-v="${l.id}">강의 정보 수정</button><button class="btn sm line" data-act="ldel" data-v="${l.id}">강의 삭제</button></div></div></div></div>
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn sm" data-act="ledit" data-v="${l.id}">${W().n} 정보 수정</button><button class="btn sm line" data-act="ldel" data-v="${l.id}">${W().n} 삭제</button></div></div></div></div>
   ${usageCard()}
-  ${lecSection(l,'video',others,SP)}
+  ${mat?'':lecSection(l,'video',others,SP)}
   ${lecSection(l,'pdf',others,SP)}`;
 }
 function lecSection(l,kind,others,SP){
@@ -1729,7 +1733,7 @@ function lecSection(l,kind,others,SP){
   const ups=Object.entries(UPS).filter(([k,u])=>u.lid===l.id&&u.kind===kind);
   return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><h3 style="margin:0">${isV?'🎬 영상 강의 업로드':'📄 수업자료 업로드'} <span class="pill">${its.length}개</span></h3>
     <label class="btn ${isV?'':'line'}" style="cursor:pointer">${isV?'영상 올리기':'PDF 올리기'}<input type="file" ${isV?'accept="video/*"':'accept="application/pdf,.pdf"'} multiple hidden data-lchg="${isV?'vfile':'pfile'}" data-id="${l.id}"></label></div>
-    <p class="muted" style="margin:8px 0 12px;font-size:12.5px">${isV?'학원 비메오의 에이펙스 전용 폴더로 바로 올라가고, 다 올라간 뒤 비메오가 변환하는 데 몇 분 걸려요 · 올리는 동안 이 창을 닫지 마세요 · 한 개 20기가까지':'PDF 파일만 올릴 수 있어요 · 한 개 100메가까지 · 학생은 강의실에서 열어 보고 내려받을 수 있어요'}</p>
+    <p class="muted" style="margin:8px 0 12px;font-size:12.5px">${isV?'학원 비메오의 에이펙스 전용 폴더로 바로 올라가고, 다 올라간 뒤 비메오가 변환하는 데 몇 분 걸려요 · 올리는 동안 이 창을 닫지 마세요 · 한 개 20GB까지':'PDF 파일만 올릴 수 있어요 · 한 개 100MB까지 · 학생은 강의실에서 열어 보고 내려받을 수 있어요'}</p>
     ${ups.map(([k,u])=>`<div class="li" id="up-${k}"><span>${isV?'🎬':'📄'} ${esc(u.name)} <span class="muted">${fmtB(u.size)}</span></span><span style="min-width:200px"><div class="bar"><i style="width:${u.pct}%"></i></div><span class="muted" style="font-size:12px">${esc(u.state)} ${u.pct}%</span></span></div>`).join('')}
     ${its.map((x,i)=>`<div class="li" style="flex-wrap:wrap"><span class="row" style="gap:8px;flex:1;min-width:240px"><span class="row" style="flex-direction:column;gap:2px"><button class="btn sm line" style="padding:0 7px" data-act="lup" data-v="${x.id}" ${i===0?'disabled':''}>▲</button><button class="btn sm line" style="padding:0 7px" data-act="ldown" data-v="${x.id}" ${i===its.length-1?'disabled':''}>▼</button></span>
       <span><b>${i+1}. ${esc(x.title)}</b><br><span class="muted" style="font-size:12px">${isV?(x.duration?fmtT(x.duration)+' · ':''):'PDF · '}${fmtB(x.bytes)}</span></span></span>
@@ -1739,18 +1743,18 @@ function lecSection(l,kind,others,SP){
         <button class="btn sm line" data-act="lidel" data-v="${x.id}">삭제</button></span></div>`).join('')||`<div class="empty">${isV?'아직 올린 영상이 없어요':'아직 올린 수업자료가 없어요'}</div>`}</div>`;
 }
 function lecForm(l){
-  l=l||{grade:st.lg!=='전체'?st.lg:'중1',title:'',desc:'',teacherId:isAdm()?(st.lt||''):myTid(),thumbMode:'auto',published:true};
+  l=l||{grade:st.lg!=='전체'?st.lg:'중1',title:'',desc:'',teacherId:isAdm()?(st.lt||''):myTid(),thumbMode:'auto',published:true,type:curType()};const mat=ltype(l)==='material',N=mat?'자료집':'강의';
   LTHUMB=null;const th=lthumb(l);
-  modal(`<h3>${l.id?'강의 정보 수정':'새 강의 만들기'}</h3><form data-form="lsave"><input type="hidden" name="id" value="${l.id||''}">
+  modal(`<h3>${l.id?N+' 정보 수정':'새 '+N+' 만들기'}</h3><form data-form="lsave"><input type="hidden" name="id" value="${l.id||''}"><input type="hidden" name="type" value="${mat?'material':'lecture'}">
   <div class="grid g2"><div class="f"><label>학년</label><select name="grade">${GRADES.map(g=>`<option ${g===l.grade?'selected':''}>${g}</option>`).join('')}</select></div>
   <div class="f"><label>담당 선생님</label>${isAdm()?`<select name="teacherId">${st.teachers.length?'':`<option value="${myTid()}">${esc(ME.name||'관리부')}</option>`}${st.teachers.map(t=>`<option value="${t.id}" ${t.id===l.teacherId?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:`<input value="${esc(ME.name||'')}" disabled><input type="hidden" name="teacherId" value="${myTid()}">`}</div></div>
-  <div class="f"><label>강의 제목</label><input name="title" required maxlength="80" value="${esc(l.title)}" placeholder="예) 중2 문법 완성 · 관계대명사"></div>
-  <div class="f"><label>강의 설명 (선택)</label><textarea name="desc" rows="3" maxlength="1000" placeholder="학생 강의실에 함께 보여요">${esc(l.desc||'')}</textarea></div>
-  <div class="f"><label>썸네일</label><div class="row" style="gap:16px"><label class="row" style="gap:4px;color:var(--txt)"><input type="radio" name="thumbMode" value="auto" ${l.thumbMode!=='custom'?'checked':''}> 자동 (첫 영상 장면)</label><label class="row" style="gap:4px;color:var(--txt)"><input type="radio" name="thumbMode" value="custom" ${l.thumbMode==='custom'?'checked':''}> 직접 올리기</label></div>
+  <div class="f"><label>${N} 제목</label><input name="title" required maxlength="80" value="${esc(l.title)}" placeholder="${mat?'예) 중2 2학기 기말 대비 자료':'예) 중2 문법 완성 · 관계대명사'}"></div>
+  <div class="f"><label>${N} 설명 (선택)</label><textarea name="desc" rows="3" maxlength="1000" placeholder="학생 강의실에 함께 보여요">${esc(l.desc||'')}</textarea></div>
+  ${mat?'<input type="hidden" name="thumbMode" value="auto">':`<div class="f"><label>썸네일</label><div class="row" style="gap:16px"><label class="row" style="gap:4px;color:var(--txt)"><input type="radio" name="thumbMode" value="auto" ${l.thumbMode!=='custom'?'checked':''}> 자동 (첫 영상 장면)</label><label class="row" style="gap:4px;color:var(--txt)"><input type="radio" name="thumbMode" value="custom" ${l.thumbMode==='custom'?'checked':''}> 직접 올리기</label></div>
     <div class="row" style="gap:12px;margin-top:8px;align-items:center"><img id="lthumbp" src="${esc(th)}" style="width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#e8e8e8;${th?'':'visibility:hidden'}"><label class="btn sm line" style="cursor:pointer">그림 고르기<input type="file" accept="image/*" hidden data-lchg="thumb"></label></div>
-    <div class="muted" style="font-size:12px;margin-top:4px">가로로 긴 그림(16:9)이 잘 맞아요 · 5메가 이하</div></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">가로로 긴 그림(16:9)이 잘 맞아요 · 5MB 이하</div></div>`}
   <label class="row" style="gap:6px;color:var(--txt);margin:6px 0 14px"><input type="checkbox" name="published" ${l.published!==false?'checked':''}> 학생에게 공개</label>
-  <button class="btn" style="width:100%">${l.id?'저장':'강의 만들기'}</button></form>`);
+  <button class="btn" style="width:100%">${l.id?'저장':N+' 만들기'}</button></form>`);
 }
 
 /* ----- 업로드 ----- */
@@ -1760,7 +1764,7 @@ function usageLeft(kind){const u=st.usage||{vimeoBytes:0,vimeoLimit:1e11,storage
 async function upVideo(lid,file){
   const k=nid('u');UPS[k]={lid,kind:'video',name:file.name,size:file.size,pct:0,state:'준비 중'};render();
   try{
-    if(file.size>usageLeft('video')){throw new Error('영상 저장 공간(100기가)이 부족해요 · 남은 용량 '+fmtB(Math.max(0,usageLeft('video'))))}
+    if(file.size>usageLeft('video')){throw new Error('영상 저장 공간(100GB)이 부족해요 · 남은 용량 '+fmtB(Math.max(0,usageLeft('video'))))}
     const r=await callFn('apexVimeoStart',{lectureId:lid,title:file.name.replace(/\.[^.]+$/,''),size:file.size,fileName:file.name});
     await loadTus();UPS[k].state='올리는 중';upPaint(k);
     await new Promise((ok,no)=>{const up=new tus.Upload(file,{uploadUrl:r.uploadLink,endpoint:r.uploadLink,chunkSize:64*1024*1024,retryDelays:[0,3000,5000,10000,20000,60000],metadata:{filename:file.name,filetype:file.type},
@@ -1773,8 +1777,8 @@ async function upPdf(lid,file){
   const k=nid('u');UPS[k]={lid,kind:'pdf',name:file.name,size:file.size,pct:0,state:'올리는 중'};render();
   try{
     if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')throw new Error('PDF 파일만 올릴 수 있어요');
-    if(file.size>100e6)throw new Error('PDF는 100메가 이하만 올릴 수 있어요');
-    if(file.size>usageLeft('pdf'))throw new Error('자료 저장 공간(5기가)이 부족해요');
+    if(file.size>100e6)throw new Error('PDF는 100MB 이하만 올릴 수 있어요');
+    if(file.size>usageLeft('pdf'))throw new Error('자료 저장 공간(5GB)이 부족해요');
     const safe=file.name.replace(/[^\w.\-가-힣]+/g,'_').slice(-80);
     const path=`apex/pdfs/${lid}/${Date.now()}_${safe}`;
     await new Promise((ok,no)=>{const t=STO().ref(path).put(file,{contentType:'application/pdf'});t.on('state_changed',s=>{UPS[k].pct=Math.floor(s.bytesTransferred/s.totalBytes*100);upPaint(k)},no,ok)});
@@ -1799,7 +1803,7 @@ window.addEventListener('beforeunload',e=>{if(Object.values(UPS).some(u=>u.pct<1
 /* ----- 학생: 학년별 강의실 ----- */
 function vSlectures(){
   const s=selStu('student'),g=s.grade;
-  const ls=st.lectures.filter(l=>l.published!==false&&l.grade===g).sort((a,b)=>(a.order||0)-(b.order||0));
+  const ls=st.lectures.filter(l=>ltype(l)==='lecture'&&l.published!==false&&l.grade===g).sort((a,b)=>(a.order||0)-(b.order||0));
   const sel=st.lsel&&ls.find(l=>l.id===st.lsel);
   const old=st.videos.filter(v=>!v.teacherOnly&&v.classIds.includes(s.cid));
   const pr=x=>{const p=st.progress[s.id+'|'+x.id]||{max:0,done:false};const D=x.duration||p.dur||0;return {done:!!p.done,pc:p.done?100:D?Math.min(100,Math.round(p.max/D*100)):0}};
@@ -1821,6 +1825,22 @@ function vSlectures(){
   ${old.length?`<div style="margin-top:26px">${vSvideos().replace('<h2>영상 강의실</h2>','<h3>반 영상</h3>')}</div>`:''}`;
 }
 
+/* ----- 학생: 학년별 수업자료 ----- */
+function vSmaterials(){
+  const s=selStu('student'),g=s.grade;
+  const ls=st.lectures.filter(l=>ltype(l)==='material'&&l.published!==false&&l.grade===g).sort((a,b)=>(a.order||0)-(b.order||0));
+  const sel=st.lsel&&ls.find(l=>l.id===st.lsel);
+  if(sel){const ps=itemsOf(sel.id).filter(x=>x.kind==='pdf');
+    return `<div class="row" style="margin-bottom:12px"><button class="btn sm line" data-act="lback">← 자료집 목록</button></div>
+    <div class="card">${gpill(sel.grade)}<h2 style="margin:10px 0 4px">${esc(sel.title)}</h2><div class="muted">${esc(sel.teacherName||'')} 선생님</div>${sel.desc?`<p style="white-space:pre-line;margin:10px 0 0">${esc(sel.desc)}</p>`:''}</div>
+    <div class="card"><h3>📄 수업자료 <span class="pill">${ps.length}개</span></h3>${ps.map((x,i)=>`<div class="li"><span><b>${i+1}. ${esc(x.title)}</b> <span class="muted">PDF · ${fmtB(x.bytes)}</span></span><button class="btn sm" data-act="lpdf" data-v="${x.id}">열기</button></div>`).join('')||'<div class="empty">아직 올라온 자료가 없어요</div>'}</div>`}
+  return `<h2>수업자료</h2><p class="desc">${esc(s.name)} 학생 · ${esc(g||'학년 미정')} 자료만 보여요</p>
+  ${g?'':'<div class="card empty">학년 정보가 없어요 · 학원에 문의해 주세요</div>'}
+  <div class="grid lgrid">${ls.map(l=>{const n=itemsOf(l.id).filter(x=>x.kind==='pdf').length;
+    return `<button class="vcard" style="text-align:left;padding:0;cursor:pointer" data-act="lopen" data-v="${l.id}"><div class="vthumb" style="background:linear-gradient(135deg,#2d4a3e,#5b8c74)">📄<span>자료 ${n}개</span></div>
+    <div class="vbody"><b style="font-size:14.5px">${esc(l.title)}</b><div class="muted" style="margin-top:6px">${esc(l.teacherName||'')} 선생님</div></div></button>`}).join('')||(g?'<div class="empty">아직 올라온 자료집이 없어요</div>':'')}</div>`;
+}
+
 /* ----- 강의별 시청 현황 ----- */
 function lWatch(){
   const ls=myLecs().filter(l=>itemsOf(l.id).some(x=>x.kind==='video'&&x.status==='ready'));
@@ -1837,8 +1857,8 @@ Object.assign(ACT,{
   ledit(v){const l=lecOf(v);if(l)lecForm(l)},
   lopen(v){st.lsel=v;ENTER=true;render();window.scrollTo(0,0)},
   lback(){st.lsel='';render()},
-  async ldel(v){const l=lecOf(v);if(!l)return;const n=itemsOf(v).length;if(!confirm(`「${l.title}」 강의를 지울까요?\n안에 든 영상 · 자료 ${n}개도 비메오와 저장소에서 함께 지워지고 되돌릴 수 없어요.`))return;
-    toast('지우는 중이에요…');await callFn('apexLectureDelete',{id:v});st.lsel='';render();toast('강의 삭제 완료')},
+  async ldel(v){const l=lecOf(v);if(!l)return;const n=itemsOf(v).length;if(!confirm(`「${l.title}」 ${ltype(l)==='material'?'자료집':'강의'}을 지울까요?\n안에 든 영상 · 자료 ${n}개도 비메오와 저장소에서 함께 지워지고 되돌릴 수 없어요.`))return;
+    toast('지우는 중이에요…');await callFn('apexLectureDelete',{id:v});st.lsel='';render();toast('삭제 완료')},
   async lidel(v){const x=st.litems.find(i=>i.id===v);if(!x||!confirm(`「${x.title}」을(를) 지울까요?\n${x.kind==='video'?'비메오에서도 지워지고':'저장소에서도 지워지고'} 되돌릴 수 없어요.`))return;
     await callFn('apexItemDelete',{itemId:v});toast('삭제 완료')},
   lren(v){const x=st.litems.find(i=>i.id===v);if(!x)return;modal(`<h3>이름 바꾸기</h3><form data-form="lren"><input type="hidden" name="id" value="${x.id}"><div class="f"><label>${x.kind==='video'?'영상':'자료'} 제목</label><input name="title" required maxlength="120" value="${esc(x.title)}"></div><button class="btn" style="width:100%">저장</button></form>`)},
@@ -1856,14 +1876,14 @@ async function lmoveOrder(id,d){const x=st.litems.find(i=>i.id===id);if(!x)retur
   [its[i],its[j]]=[its[j],its[i]];its.forEach((y,n)=>y.order=n+1);render();await callFn('apexItemsReorder',{lectureId:x.lectureId,ids:its.map(y=>y.id)})}
 Object.assign(SUB,{
   async lsave(f,fd){const b=f.querySelector('button');b.disabled=true;b.textContent='저장 중…';
-    try{const prev=fd.id?lecOf(fd.id):null;const d={id:fd.id||undefined,title:fd.title,grade:fd.grade,teacherId:fd.teacherId,desc:fd.desc,thumbMode:fd.thumbMode,published:!!fd.published};
+    try{const prev=fd.id?lecOf(fd.id):null;const d={id:fd.id||undefined,type:fd.type,title:fd.title,grade:fd.grade,teacherId:fd.teacherId,desc:fd.desc,thumbMode:fd.thumbMode,published:!!fd.published};
       if(fd.thumbMode==='custom'){
-        if(LTHUMB){if(LTHUMB.size>5e6)throw new Error('썸네일은 5메가 이하만 돼요');
+        if(LTHUMB){if(LTHUMB.size>5e6)throw new Error('썸네일은 5MB 이하만 돼요');
           const ext=(LTHUMB.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg';
           const path=`apex/thumbs/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;const ref=STO().ref(path);
           await ref.put(LTHUMB,{contentType:LTHUMB.type||'image/jpeg'});d.thumbPath=path;d.thumbUrl=await ref.getDownloadURL()}
         else if(!(prev&&prev.thumbPath))throw new Error('썸네일 그림을 골라 주세요');}
-      const r=await callFn('apexLectureSave',d);LTHUMB=null;closeModal();if(!fd.id)st.lsel=r.id;render();toast(fd.id?'강의 정보 저장 완료':'강의 만들기 성공 · 이제 영상 · 자료를 올려 주세요')}
+      const r=await callFn('apexLectureSave',d);LTHUMB=null;closeModal();if(!fd.id)st.lsel=r.id;render();toast(fd.type==='material'?(fd.id?'자료집 정보 저장 완료':'자료집 만들기 성공 · 이제 PDF를 올려 주세요'):(fd.id?'강의 정보 저장 완료':'강의 만들기 성공 · 이제 영상 · 자료를 올려 주세요'))}
     catch(e){if(!(e&&e.__shown))toast(koErr(e));b.disabled=false;b.textContent='다시 저장'}},
   async lren(f,fd){const b=f.querySelector('button');b.disabled=true;try{await callFn('apexItemUpdate',{itemId:fd.id,title:fd.title});closeModal();toast('이름 바꾸기 완료 · 비메오에도 같이 바뀌어요')}catch(e){b.disabled=false}},
 });
@@ -1876,9 +1896,11 @@ document.addEventListener('change',e=>{const el=e.target,k=el.dataset&&el.datase
 
 /* 메뉴 연결 */
 (()=>{const ti=MENUS.teacher.findIndex(m=>m.id==='tupload');if(ti>=0)MENUS.teacher.splice(ti,1,{id:'tlectures',n:'강의 관리',t:2,g:'수업 · 영상'});
-  const ai=MENUS.admin.findIndex(m=>m.id==='avideos');if(ai>=0)MENUS.admin.splice(ai,1,{id:'alectures',n:'강의 관리',t:2,g:'학생 · 영상'});
+  const ai=MENUS.admin.findIndex(m=>m.id==='avideos');if(ai>=0)MENUS.admin.splice(ai,1,{id:'alectures',n:'강의 관리',t:2,g:'학생 · 영상'},{id:'amaterials',n:'수업자료 관리',t:2,g:'학생 · 영상'});
+  const tj=MENUS.teacher.findIndex(m=>m.id==='tlectures');if(tj>=0)MENUS.teacher.splice(tj+1,0,{id:'tmaterials',n:'수업자료 관리',t:2,g:'수업 · 영상'});
+  const sj=MENUS.student.findIndex(m=>m.id==='videos');if(sj>=0)MENUS.student.splice(sj+1,0,{id:'materials',n:'수업자료',t:2,g:'학습'});
   const tw=VIEWS.twatch,aw=VIEWS.awatch;
-  Object.assign(VIEWS,{tlectures:vLectures,alectures:vLectures,videos:vSlectures,twatch:()=>tw()+lWatch(),awatch:()=>aw()+lWatch()});
+  Object.assign(VIEWS,{tlectures:vLectures,alectures:vLectures,tmaterials:vLectures,amaterials:vLectures,materials:vSmaterials,videos:vSlectures,twatch:()=>tw()+lWatch(),awatch:()=>aw()+lWatch()});
   const mv=ACT.menu;ACT.menu=(v,...a)=>{st.lsel='';return mv(v,...a)};
 })();
 
