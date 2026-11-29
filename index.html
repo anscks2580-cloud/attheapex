@@ -1725,8 +1725,27 @@ function vLecDetail(l){
       <h2 style="margin:10px 0 4px">${esc(l.title)}</h2><div class="muted">${esc(l.teacherName||'')} 선생님</div>${l.desc?`<p style="white-space:pre-line;margin:10px 0 0">${esc(l.desc)}</p>`:''}
       <div class="row" style="gap:8px;margin-top:14px"><button class="btn sm" data-act="ledit" data-v="${l.id}">${W().n} 정보 수정</button><button class="btn sm line" data-act="ldel" data-v="${l.id}">${W().n} 삭제</button></div></div></div></div>
   ${usageCard()}
-  ${mat?'':lecSection(l,'video',others,SP)}
-  ${lecSection(l,'pdf',others,SP)}`;
+  ${mat?lecSection(l,'pdf',others,SP):vidSection(l,others,SP)}`;
+}
+/* 영상마다 수업자료(PDF) 붙이기 */
+const pdfsOf=(l,vid)=>itemsOf(l).filter(x=>x.kind==='pdf'&&x.videoId===vid);
+function upRows(lid,kind,vid){return Object.entries(UPS).filter(([k,u])=>u.lid===lid&&u.kind===kind&&(u.vid||'')===(vid||'')).map(([k,u])=>`<div class="li" id="up-${k}"><span>${kind==='video'?'🎬':'📄'} ${esc(u.name)} <span class="muted">${fmtB(u.size)}</span></span><span style="min-width:200px"><div class="bar"><i style="width:${u.pct}%"></i></div><span class="muted" style="font-size:12px">${esc(u.state)} ${u.pct}%</span></span></div>`).join('')}
+function vidSection(l,others,SP){
+  const all=itemsOf(l.id),vs=all.filter(x=>x.kind==='video'),vids=new Set(vs.map(v=>v.id));
+  const loose=all.filter(x=>x.kind==='pdf'&&!vids.has(x.videoId));
+  const pdfRow=x=>`<div class="row" style="justify-content:space-between;gap:8px;padding:6px 0;flex-wrap:wrap"><span>📄 ${esc(x.title)} <span class="muted" style="font-size:12px">${fmtB(x.bytes)}</span></span><span class="row" style="gap:6px"><button class="btn sm line" data-act="lview" data-v="${x.id}">열기</button><button class="btn sm line" data-act="lren" data-v="${x.id}">이름 바꾸기</button><button class="btn sm line" data-act="lidel" data-v="${x.id}">삭제</button></span></div>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><h3 style="margin:0">🎬 영상 강의 <span class="pill">${vs.length}개</span></h3>
+    <label class="btn" style="cursor:pointer">영상 올리기<input type="file" accept="video/*" multiple hidden data-lchg="vfile" data-id="${l.id}"></label></div>
+    <p class="muted" style="margin:8px 0 12px;font-size:12.5px">영상은 학원 비메오의 에이펙스 전용 폴더로 바로 올라가고, 다 올라간 뒤 변환하는 데 몇 분 걸려요 · 올리는 동안 이 창을 닫지 마세요 · 한 개 20GB까지<br>영상마다 「📎 PDF 첨부」로 그 영상의 수업자료를 붙이면 학생 화면에서 영상 바로 아래에 보여요 (한 개 100MB까지)</p>
+    ${upRows(l.id,'video','')}
+    ${vs.map((x,i)=>{const at=pdfsOf(l.id,x.id);return `<div class="li" style="display:block"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="row" style="gap:8px;flex:1;min-width:240px"><span class="row" style="flex-direction:column;gap:2px"><button class="btn sm line" style="padding:0 7px" data-act="lup" data-v="${x.id}" ${i===0?'disabled':''}>▲</button><button class="btn sm line" style="padding:0 7px" data-act="ldown" data-v="${x.id}" ${i===vs.length-1?'disabled':''}>▼</button></span>
+      <span><b>${i+1}. ${esc(x.title)}</b><br><span class="muted" style="font-size:12px">${x.duration?fmtT(x.duration)+' · ':''}${fmtB(x.bytes)}</span></span></span>
+      <span class="row" style="gap:6px;flex-wrap:wrap">${SP[x.status]||''}<button class="btn sm line" data-act="lview" data-v="${x.id}">보기</button><button class="btn sm line" data-act="lren" data-v="${x.id}">이름 바꾸기</button>
+        ${others.length?`<select data-lchg="lmove" data-id="${x.id}" style="max-width:150px"><option value="">다른 강의로 옮기기</option>${others.map(o=>`<option value="${o.id}">${esc(o.grade)} · ${esc(o.title)}</option>`).join('')}</select>`:''}
+        <button class="btn sm line" data-act="lidel" data-v="${x.id}">삭제</button></span></div>
+      <div style="margin:10px 0 0 42px;padding-top:8px;border-top:1px dashed var(--bs)"><div class="row" style="justify-content:space-between;gap:8px"><span class="muted" style="font-size:12.5px">📎 이 영상의 수업자료 ${at.length?at.length+'개':'없음'}</span><label class="btn sm line" style="cursor:pointer">📎 PDF 첨부<input type="file" accept="application/pdf,.pdf" multiple hidden data-lchg="pfile" data-id="${l.id}" data-vid="${x.id}"></label></div>
+        ${at.map(pdfRow).join('')}${upRows(l.id,'pdf',x.id)}</div></div>`}).join('')||'<div class="empty">아직 올린 영상이 없어요</div>'}</div>
+  ${loose.length?`<div class="card"><h3>📄 영상에 연결 안 된 수업자료 <span class="pill">${loose.length}개</span></h3><p class="muted" style="margin:0 0 10px;font-size:12.5px">붙일 영상을 고르면 그 영상 아래로 옮겨져요</p>${loose.map(x=>`<div class="li" style="flex-wrap:wrap"><span>📄 ${esc(x.title)} <span class="muted" style="font-size:12px">${fmtB(x.bytes)}</span></span><span class="row" style="gap:6px;flex-wrap:wrap">${vs.length?`<select data-lchg="lattach" data-id="${x.id}" style="max-width:180px"><option value="">영상에 연결하기</option>${vs.map((v,i)=>`<option value="${v.id}">${i+1}. ${esc(v.title)}</option>`).join('')}</select>`:''}<button class="btn sm line" data-act="lview" data-v="${x.id}">열기</button><button class="btn sm line" data-act="lidel" data-v="${x.id}">삭제</button></span></div>`).join('')}</div>`:''}`;
 }
 function lecSection(l,kind,others,SP){
   const isV=kind==='video',its=itemsOf(l.id).filter(x=>x.kind===kind);
@@ -1773,8 +1792,8 @@ async function upVideo(lid,file){
     pollItem(r.itemId,0);upDone(k,4000);
   }catch(e){UPS[k].state='실패 · '+koErr(e);upPaint(k);toast(UPS[k].state);upDone(k,8000)}
 }
-async function upPdf(lid,file){
-  const k=nid('u');UPS[k]={lid,kind:'pdf',name:file.name,size:file.size,pct:0,state:'올리는 중'};render();
+async function upPdf(lid,file,vid){
+  const k=nid('u');UPS[k]={lid,vid:vid||'',kind:'pdf',name:file.name,size:file.size,pct:0,state:'올리는 중'};render();
   try{
     if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')throw new Error('PDF 파일만 올릴 수 있어요');
     if(file.size>100e6)throw new Error('PDF는 100MB 이하만 올릴 수 있어요');
@@ -1783,7 +1802,7 @@ async function upPdf(lid,file){
     const path=`apex/pdfs/${lid}/${Date.now()}_${safe}`;
     await new Promise((ok,no)=>{const t=STO().ref(path).put(file,{contentType:'application/pdf'});t.on('state_changed',s=>{UPS[k].pct=Math.floor(s.bytesTransferred/s.totalBytes*100);upPaint(k)},no,ok)});
     UPS[k].state='등록 중';upPaint(k);
-    await callFn('apexPdfDone',{lectureId:lid,path,title:file.name.replace(/\.pdf$/i,''),fileName:file.name});
+    await callFn('apexPdfDone',{lectureId:lid,videoId:vid||'',path,title:file.name.replace(/\.pdf$/i,''),fileName:file.name});
     UPS[k].state='완료';upPaint(k);upDone(k);toast('자료 올리기 성공 · '+file.name);
   }catch(e){UPS[k].state='실패 · '+koErr(e);upPaint(k);toast(UPS[k].state);upDone(k,8000)}
 }
@@ -1812,10 +1831,12 @@ function vSlectures(){
     <div class="card"><div class="row" style="gap:18px;align-items:flex-start;flex-wrap:wrap"><div class="vthumb" style="width:240px;max-width:100%;border-radius:12px;${th?`background:#111 url('${esc(th)}') center/cover`:''}">${th?'':'▶'}</div>
     <div style="flex:1;min-width:200px">${gpill(sel.grade)}<h2 style="margin:10px 0 4px">${esc(sel.title)}</h2><div class="muted">${esc(sel.teacherName||'')} 선생님</div>${sel.desc?`<p style="white-space:pre-line;margin:10px 0 0">${esc(sel.desc)}</p>`:''}</div></div></div>
     <div class="card"><h3>🎬 영상 강의</h3>${its.filter(x=>x.kind==='video').map((x,i)=>{
-      if(x.status!=='ready')return `<div class="li" style="opacity:.55"><span><b>${i+1}. ${esc(x.title)}</b></span><span class="pill">준비 중</span></div>`;
-      const p=pr(x);return `<div class="li"><span style="flex:1"><b>${i+1}. ${esc(x.title)}</b> <span class="muted">${x.duration?fmtT(x.duration):''}</span><div class="bar" style="margin-top:6px;max-width:260px"><i style="width:${p.pc}%"></i></div></span>
-      <span class="row" style="gap:6px">${p.done?'<span class="pill ok">시청 완료</span>':p.pc?`<span class="pill blue">${p.pc}%</span>`:''}<button class="btn sm" data-act="play" data-v="${x.id}">${p.done?'다시 보기':p.pc?'이어 보기':'재생'}</button></span></div>`}).join('')||'<div class="empty">아직 올라온 영상이 없어요</div>'}</div>
-    ${its.some(x=>x.kind==='pdf')?`<div class="card"><h3>📄 수업자료</h3>${its.filter(x=>x.kind==='pdf').map((x,i)=>`<div class="li"><span><b>${i+1}. ${esc(x.title)}</b> <span class="muted">PDF</span></span><button class="btn sm line" data-act="lpdf" data-v="${x.id}">열기</button></div>`).join('')}</div>`:''}`}
+      const at=its.filter(y=>y.kind==='pdf'&&y.videoId===x.id);
+      const atH=at.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${at.map(y=>`<button class="btn sm line" data-act="lpdf" data-v="${y.id}">📄 ${esc(y.title)}</button>`).join('')}</div>`:'';
+      if(x.status!=='ready')return `<div class="li" style="display:block;opacity:.55"><div class="row" style="justify-content:space-between"><span><b>${i+1}. ${esc(x.title)}</b></span><span class="pill">준비 중</span></div>${atH}</div>`;
+      const p=pr(x);return `<div class="li" style="display:block"><div class="row" style="justify-content:space-between;gap:8px"><span style="flex:1"><b>${i+1}. ${esc(x.title)}</b> <span class="muted">${x.duration?fmtT(x.duration):''}</span><div class="bar" style="margin-top:6px;max-width:260px"><i style="width:${p.pc}%"></i></div></span>
+      <span class="row" style="gap:6px">${p.done?'<span class="pill ok">시청 완료</span>':p.pc?`<span class="pill blue">${p.pc}%</span>`:''}<button class="btn sm" data-act="play" data-v="${x.id}">${p.done?'다시 보기':p.pc?'이어 보기':'재생'}</button></span></div>${atH}</div>`}).join('')||'<div class="empty">아직 올라온 영상이 없어요</div>'}</div>
+    ${(()=>{const vids=new Set(its.filter(x=>x.kind==='video').map(x=>x.id)),lo=its.filter(x=>x.kind==='pdf'&&!vids.has(x.videoId));return lo.length?`<div class="card"><h3>📄 수업자료</h3>${lo.map((x,i)=>`<div class="li"><span><b>${i+1}. ${esc(x.title)}</b> <span class="muted">PDF</span></span><button class="btn sm line" data-act="lpdf" data-v="${x.id}">열기</button></div>`).join('')}</div>`:''})()}`}
   return `<h2>영상 강의실</h2><p class="desc">${esc(s.name)} 학생 · ${esc(g||'학년 미정')} 강의만 보여요</p>
   ${g?'':'<div class="card empty">학년 정보가 없어요 · 학원에 문의해 주세요</div>'}
   <div class="grid lgrid">${ls.map(l=>{const its=itemsOf(l.id),vs=its.filter(x=>x.kind==='video'&&x.status==='ready'),dn=vs.filter(x=>pr(x).done).length,np=its.filter(x=>x.kind==='pdf').length,th=lthumb(l);
@@ -1859,7 +1880,7 @@ Object.assign(ACT,{
   lback(){st.lsel='';render()},
   async ldel(v){const l=lecOf(v);if(!l)return;const n=itemsOf(v).length;if(!confirm(`「${l.title}」 ${ltype(l)==='material'?'자료집':'강의'}을 지울까요?\n안에 든 영상 · 자료 ${n}개도 비메오와 저장소에서 함께 지워지고 되돌릴 수 없어요.`))return;
     toast('지우는 중이에요…');await callFn('apexLectureDelete',{id:v});st.lsel='';render();toast('삭제 완료')},
-  async lidel(v){const x=st.litems.find(i=>i.id===v);if(!x||!confirm(`「${x.title}」을(를) 지울까요?\n${x.kind==='video'?'비메오에서도 지워지고':'저장소에서도 지워지고'} 되돌릴 수 없어요.`))return;
+  async lidel(v){const x=st.litems.find(i=>i.id===v);if(!x)return;const na=x.kind==='video'?st.litems.filter(i=>i.kind==='pdf'&&i.videoId===x.id).length:0;if(!confirm(`「${x.title}」을(를) 지울까요?\n${x.kind==='video'?'비메오에서도 지워지고'+(na?` 이 영상에 붙은 수업자료 ${na}개도 함께 지워지며`:''):'저장소에서도 지워지고'} 되돌릴 수 없어요.`))return;
     await callFn('apexItemDelete',{itemId:v});toast('삭제 완료')},
   lren(v){const x=st.litems.find(i=>i.id===v);if(!x)return;modal(`<h3>이름 바꾸기</h3><form data-form="lren"><input type="hidden" name="id" value="${x.id}"><div class="f"><label>${x.kind==='video'?'영상':'자료'} 제목</label><input name="title" required maxlength="120" value="${esc(x.title)}"></div><button class="btn" style="width:100%">저장</button></form>`)},
   async lup(v){lmoveOrder(v,-1)},async ldown(v){lmoveOrder(v,1)},
@@ -1889,7 +1910,8 @@ Object.assign(SUB,{
 });
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset&&el.dataset.lchg;if(!k)return;
   if(k==='lteacher'){st.lt=el.value;render()}
-  else if(k==='vfile'||k==='pfile'){const fs=[...(el.files||[])];const lid=el.dataset.id;el.value='';fs.forEach(f=>k==='vfile'?upVideo(lid,f):upPdf(lid,f))}
+  else if(k==='vfile'||k==='pfile'){const fs=[...(el.files||[])];const lid=el.dataset.id,vid=el.dataset.vid||'';el.value='';fs.forEach(f=>k==='vfile'?upVideo(lid,f):upPdf(lid,f,vid))}
+  else if(k==='lattach'){const to=el.value;if(!to)return;callFn('apexItemUpdate',{itemId:el.dataset.id,videoId:to}).then(()=>toast('영상에 연결 완료')).catch(()=>{});}
   else if(k==='thumb'){const f=el.files&&el.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast('그림 파일만 올릴 수 있어요');return}LTHUMB=f;const p=$('#lthumbp');if(p){p.src=URL.createObjectURL(f);p.style.visibility='visible'}const r=document.querySelector('input[name=thumbMode][value=custom]');if(r)r.checked=true}
   else if(k==='lmove'){const to=el.value;if(!to)return;callFn('apexItemUpdate',{itemId:el.dataset.id,lectureId:to}).then(()=>toast('다른 강의로 옮기기 완료')).catch(()=>{});}
 });
