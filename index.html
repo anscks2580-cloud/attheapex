@@ -670,7 +670,7 @@ MENUS.admin.splice(MENUS.admin.findIndex(m=>m.id==='astudents'),0,{id:'aaccounts
 const PSUB={1:'학원 홈페이지',2:'영상 강의실',3:'학원 관리',4:'원장 운영 자동화'};
 const PFEAT={
   1:['학원 홈페이지 (소개·커리큘럼·입학 안내)','상담 신청 접수','공지 팝업 관리','방문자 통계'],
-  2:['베이직 전체 포함','학생 관리 (등록·반 배정·퇴원)','학생·선생님 계정','영상 강의실 (비메오 연동)','시청 현황 · 넘기기 금지','선생님 직접 영상 업로드','학원 앱 선택'],
+  2:['베이직 전체 포함','학생 관리 (등록·반 배정·퇴원)','학생·선생님 계정','영상 강의실','시청 현황 · 넘기기 금지','선생님 직접 영상 업로드','학원 앱 선택'],
   3:['스탠다드 전체 포함','출결 체크 · 등원/하원 코드','숙제 입력 · 학생 숙제 팝업','학부모 페이지 · 댓글','주간성취도 · 월말보고서','결석 사유서 · 출결 자동 반영','관리부 대시보드 · 일일 업무보고','학부모 앱 알림 (앱 사용 시)'],
   4:['프로 전체 포함','원장 전용 보고 페이지','업무일지 · 결석자 자동 입력','앱 → 카톡 → 문자 자동 전환 발송','여러 관 통합 운영','상담 사전 설문 (QR)','영상 구간 바로가기','학원 앱 기본 포함','맞춤 기능 요청 분기 1건'],
 };
@@ -1081,10 +1081,10 @@ function vTstudents(){
 }
 function vTupload(){
   const t=selT(),mine=st.videos.filter(v=>v.tid===t.id||v.by===t.name);
-  return `<h2>영상 올리기</h2><p class="desc">비메오에 올린 영상 주소를 넣으면 해당 반 학생 영상 강의실에 바로 열려요</p>
+  return `<h2>영상 올리기</h2><p class="desc">영상 주소를 넣으면 해당 반 학생 영상 강의실에 바로 열려요</p>
   ${hint('반과 제목을 넣고 올리면 해당 반 학생 영상 강의실에 바로 나타나요.')}
   <form class="card" data-form="upload"><div class="grid g2"><div class="f"><label>반 (폴더)</label><select name="cid">${tCls().map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div><div class="f"><label>영상 제목</label><input name="title" required placeholder="예) 중2 문법 3강 · 관계대명사"></div></div>
-    <div class="f"><label>영상 주소</label><input name="url" required placeholder="비메오 링크 (예: https://vimeo.com/123456789)"><div class="muted" style="margin-top:4px">비메오 영상은 안 본 구간 넘기기가 막히고 시청률이 자동으로 기록돼요 · 유튜브 링크도 넣을 수 있어요</div></div><button class="btn">올리기</button></form>
+    <div class="f"><label>영상 주소</label><input name="url" required placeholder="영상 링크"><div class="muted" style="margin-top:4px">안 본 구간 넘기기가 막히고 시청률이 자동으로 기록돼요 · 유튜브 링크도 넣을 수 있어요</div></div><button class="btn">올리기</button></form>
   <div class="card"><h3>내가 올린 영상</h3>${mine.map(v=>`<div class="li"><span>${esc(v.title)} <span class="muted">${fmtT(v.dur)}</span></span><span class="row">${v.classIds.map(c=>`<span class="pill">${esc(cls(c).name)}</span>`).join('')}<button class="btn sm line" data-act="vdel" data-v="${v.id}">삭제</button></span></div>`).join('')||'<div class="empty">올린 영상이 없어요</div>'}</div>`;
 }
 function vWatch(cs){
@@ -1150,7 +1150,7 @@ function vAstudents(){
   <table><tr><th>이름</th><th>학년</th><th>반</th><th>관</th>${st.tier>=3?'<th>학부모 알림</th><th>출결 코드</th>':''}<th></th></tr>${list.map(s=>`<tr style="${s.active?'':'opacity:.5'}"><td><b>${esc(s.name)}</b>${s.active?'':' <span class="pill">퇴원</span>'}</td><td>${s.grade}</td><td><select data-chg="scls" data-id="${s.id}" style="min-width:140px">${st.classes.map(c=>`<option value="${c.id}" ${c.id===s.cid?'selected':''}>${esc(c.name)}</option>`).join('')}</select></td><td>${brOf(s)}</td>${st.tier>=3?`<td>${chan(s)}</td><td>${s.code}</td>`:''}<td><button class="btn sm line" data-act="leave" data-v="${s.id}">${s.active?'퇴원 처리':'복귀'}</button></td></tr>`).join('')}</table></div>`;
 }
 function vAvideos(){
-  return `<h2>영상 배정</h2><p class="desc">반별로 체크하면 그 반 학생에게만 영상이 열려요</p>${hint('비메오 폴더 동기화를 누르면 새 영상이 들어와요. 체크를 바꾼 뒤 학생 탭에서 확인해 보세요.')}
+  return `<h2>영상 배정</h2><p class="desc">반별로 체크하면 그 반 학생에게만 영상이 열려요</p>${hint('영상 동기화를 누르면 새 영상이 들어와요. 체크를 바꾼 뒤 학생 탭에서 확인해 보세요.')}
   
   <div class="card tw"><table><tr><th>영상</th><th>길이</th><th>올린 사람</th>${st.classes.map(c=>`<th>${esc(c.name)}</th>`).join('')}${st.tier>=4?'<th>구간</th>':''}</tr>${st.videos.map(v=>`<tr><td><b>${esc(v.title)}</b>${v.teacherOnly?' <span class="pill warn">선생님 전용</span>':''}</td><td>${fmtT(v.dur)}</td><td>${esc(v.by)}</td>${st.classes.map(c=>`<td>${v.teacherOnly?'—':`<input type="checkbox" data-chg="vperm" data-id="${v.id}" data-c="${c.id}" ${v.classIds.includes(c.id)?'checked':''}>`}</td>`).join('')}${st.tier>=4?`<td><span class="pill blue">${v.chapters.length}개</span></td>`:''}</tr>`).join('')}</table></div>`;
 }
@@ -1328,7 +1328,7 @@ const ACT={
   cdone(v){const q=st.consults.find(x=>x.id===v);q.done=!q.done;render()},
   bulk(){const add=[['신지호','중1','c1'],['배수아','고1','c3'],['문태오','중3','c2']];add.forEach(([n,g,c])=>{const id='s'+(st.students.length+1+Math.floor(Math.random()*900));st.students.push({...S('s'+(st.students.length+1),n,g,c,false,true,String(3000+st.students.length*7)),id})});render();toast('엑셀 양식으로 3명이 한꺼번에 등록됐어요')},
   leave(v){const s=stu(v);s.active=!s.active;render();toast(s.active?`${s.name} 복귀 처리`:`${s.name} 퇴원 처리 · 기록은 남아요`)},
-  sync(){const n=st.videos.length+1;st.videos.push(V(nid('v'),`중2 문법 ${n}강 · 관계대명사`,[],600,'비메오 동기화'));render();toast('비메오 폴더에서 새 영상 1개를 가져왔어요 · 반을 체크해 열어 주세요')},
+  sync(){const n=st.videos.length+1;st.videos.push(V(nid('v'),`중2 문법 ${n}강 · 관계대명사`,[],600,'영상 동기화'));render();toast('영상 폴더에서 새 영상 1개를 가져왔어요 · 반을 체크해 열어 주세요')},
   att(v,el){const s=stu(v),x=el.dataset.s;if(x==='결석'){modal(`<h3>${esc(s.name)} 결석 처리</h3><form data-form="absreason"><input type="hidden" name="sid" value="${s.id}"><div class="f"><label>결석 사유 (관리부 입력)</label><input name="reason" placeholder="예) 병결"></div><button class="btn bad">결석 처리</button></form>`);return}const a=attOf(v)||{};setAtt(v,{st:x,in:a.in||now(),reason:''});render()},
   manin(v){const s=stu(v),t=now();setAtt(v,{st:'출석',in:t,reason:''});const ch=sendParent(v,'등원 알림',`${s.name} 학생이 ${t}에 학원에 등원했어요.`);render();toast(`${s.name} 수동 등원${ch?' · 학부모 알림 발송':''}`)},
   manout(v){const s=stu(v),a=attOf(v);if(!a||!a.in){toast('등원 기록이 먼저 있어야 해요');return}const t=now();setAtt(v,{out:t});const ch=sendParent(v,'하원 알림',`${s.name} 학생이 ${t}에 하원했어요.`);render();toast(`${s.name} 수동 하원${ch?' · 학부모 알림 발송':''}`)},
@@ -1684,7 +1684,7 @@ function pendingSection(){const ps=(st.users||[]).filter(u=>u.role==='pending'&&
    <select id="apc-${u.id}" style="display:none;margin-top:4px">${st.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></td>
    <td style="white-space:nowrap"><button class="btn sm" data-act="approve2" data-v="${u.id}">승인</button> <button class="btn sm line" data-act="reject2" data-v="${u.id}">거절</button></td></tr>`}).join('')}</table></div></div>`}
 
-/* ===== 강의실 (학년별 강의 · 비메오 영상 · PDF 자료) ===== */
+/* ===== 강의실 (학년별 강의 · 영상 · PDF 자료) ===== */
 const GRADES=['초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
 st.lectures=[];st.litems=[];st.usage=null;st.lsel='';st.lg='전체';st.lt='';
 const UPS={};let LTHUMB=null,LPOLL=null;
@@ -1728,7 +1728,7 @@ function usageCard(){
     return `<div style="flex:1;min-width:240px"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${name}</b><span><b>${fmtB(used)}</b> <span class="muted">/ ${fmtB(lim)}</span></span></div>
     <div class="bar" style="height:10px"><i style="width:${p}%;background:${c}"></i></div><div class="muted" style="margin-top:4px;font-size:12px">${sub} · 남은 용량 ${fmtB(Math.max(0,lim-used))} (${Math.round(p)}% 사용)</div></div>`};
   return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">저장 공간</h3><button class="btn sm line" data-act="lusage">새로 계산</button></div>
-  <div class="row" style="gap:28px;flex-wrap:wrap;align-items:flex-start">${bar('영상 (비메오)',u.vimeoBytes,u.vimeoLimit,'영상 강의')}${bar('자료 (PDF · 썸네일)',u.storageBytes,u.storageLimit,'PDF 자료와 직접 올린 썸네일')}</div></div>`;
+  <div class="row" style="gap:28px;flex-wrap:wrap;align-items:flex-start">${bar('영상',u.vimeoBytes,u.vimeoLimit,'영상 강의')}${bar('자료 (PDF · 썸네일)',u.storageBytes,u.storageLimit,'PDF 자료와 직접 올린 썸네일')}</div></div>`;
 }
 
 /* ----- 관리부 · 선생님: 강의 관리 ----- */
@@ -1777,7 +1777,7 @@ function vidSection(l,others,SP){
   const pdfRow=x=>`<div class="row" style="justify-content:space-between;gap:8px;padding:6px 0;flex-wrap:wrap"><span>📄 ${esc(x.title)} <span class="muted" style="font-size:12px">${fmtB(x.bytes)}</span></span><span class="row" style="gap:6px"><button class="btn sm line" data-act="lview" data-v="${x.id}">열기</button><button class="btn sm line" data-act="lren" data-v="${x.id}">이름 바꾸기</button><button class="btn sm line" data-act="lidel" data-v="${x.id}">삭제</button></span></div>`;
   return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><h3 style="margin:0">🎬 영상 강의 <span class="pill">${vs.length}개</span></h3>
     <label class="btn" style="cursor:pointer">영상 올리기<input type="file" accept="video/*" multiple hidden data-lchg="vfile" data-id="${l.id}"></label></div>
-    <p class="muted" style="margin:8px 0 12px;font-size:12.5px">영상은 학원 비메오의 에이펙스 전용 폴더로 바로 올라가고, 다 올라간 뒤 변환하는 데 몇 분 걸려요 · 올리는 동안 이 창을 닫지 마세요 · 한 개 20GB까지<br>영상마다 「📎 PDF 첨부」로 그 영상의 수업자료를 붙이면 학생 화면에서 영상 바로 아래에 보여요 (한 개 100MB까지)</p>
+    <p class="muted" style="margin:8px 0 12px;font-size:12.5px">영상은 다 올라간 뒤 변환하는 데 몇 분 걸려요 · 올리는 동안 이 창을 닫지 마세요 · 한 개 20GB까지<br>영상마다 「📎 PDF 첨부」로 그 영상의 수업자료를 붙이면 학생 화면에서 영상 바로 아래에 보여요 (한 개 100MB까지)</p>
     ${upRows(l.id,'video','')}
     ${vs.map((x,i)=>{const at=pdfsOf(l.id,x.id);return `<div class="li" style="display:block"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="row" style="gap:8px;flex:1;min-width:240px"><span class="row" style="flex-direction:column;gap:2px"><button class="btn sm line" style="padding:0 7px" data-act="lup" data-v="${x.id}" ${i===0?'disabled':''}>▲</button><button class="btn sm line" style="padding:0 7px" data-act="ldown" data-v="${x.id}" ${i===vs.length-1?'disabled':''}>▼</button></span>
       <span><b>${i+1}. ${esc(x.title)}</b><br><span class="muted" style="font-size:12px">${x.duration?fmtT(x.duration)+' · ':''}${fmtB(x.bytes)}</span>${x.status==='uploading'||x.status==='processing'?lbar(x,220):''}</span></span>
@@ -1793,7 +1793,7 @@ function lecSection(l,kind,others,SP){
   const ups=Object.entries(UPS).filter(([k,u])=>u.lid===l.id&&u.kind===kind);
   return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><h3 style="margin:0">${isV?'🎬 영상 강의 업로드':'📄 수업자료 업로드'} <span class="pill">${its.length}개</span></h3>
     <label class="btn ${isV?'':'line'}" style="cursor:pointer">${isV?'영상 올리기':'PDF 올리기'}<input type="file" ${isV?'accept="video/*"':'accept="application/pdf,.pdf"'} multiple hidden data-lchg="${isV?'vfile':'pfile'}" data-id="${l.id}"></label></div>
-    <p class="muted" style="margin:8px 0 12px;font-size:12.5px">${isV?'학원 비메오의 에이펙스 전용 폴더로 바로 올라가고, 다 올라간 뒤 비메오가 변환하는 데 몇 분 걸려요 · 올리는 동안 이 창을 닫지 마세요 · 한 개 20GB까지':'PDF 파일만 올릴 수 있어요 · 한 개 100MB까지 · 학생은 강의실에서 열어 보고 내려받을 수 있어요'}</p>
+    <p class="muted" style="margin:8px 0 12px;font-size:12.5px">${isV?'영상은 다 올라간 뒤 변환하는 데 몇 분 걸려요 · 올리는 동안 이 창을 닫지 마세요 · 한 개 20GB까지':'PDF 파일만 올릴 수 있어요 · 한 개 100MB까지 · 학생은 강의실에서 열어 보고 내려받을 수 있어요'}</p>
     ${ups.map(([k,u])=>`<div class="li" id="up-${k}"><span>${isV?'🎬':'📄'} ${esc(u.name)} <span class="muted">${fmtB(u.size)}</span></span><span style="min-width:200px"><div class="bar"><i style="width:${u.pct}%"></i></div><span class="muted" style="font-size:12px">${esc(u.state)} ${u.pct}%</span></span></div>`).join('')}
     ${its.map((x,i)=>`<div class="li" style="flex-wrap:wrap"><span class="row" style="gap:8px;flex:1;min-width:240px"><span class="row" style="flex-direction:column;gap:2px"><button class="btn sm line" style="padding:0 7px" data-act="lup" data-v="${x.id}" ${i===0?'disabled':''}>▲</button><button class="btn sm line" style="padding:0 7px" data-act="ldown" data-v="${x.id}" ${i===its.length-1?'disabled':''}>▼</button></span>
       <span><b>${i+1}. ${esc(x.title)}</b><br><span class="muted" style="font-size:12px">${isV?(x.duration?fmtT(x.duration)+' · ':''):'PDF · '}${fmtB(x.bytes)}</span></span></span>
@@ -1817,7 +1817,7 @@ function lecForm(l){
   <button class="btn" style="width:100%">${l.id?'저장':N+' 만들기'}</button></form>`);
 }
 
-/* ----- 영상 준비 진행률: 올리기 0~60% · 비메오 변환 60~99% · 시청 가능 100% ----- */
+/* ----- 영상 준비 진행률: 올리기 0~60% · 변환 60~99% · 시청 가능 100% ----- */
 function lpct(x){
   if(x.status==='ready')return 100;
   if(x.status==='failed')return 0;
@@ -1838,7 +1838,7 @@ const quietFn=(n,d)=>firebase.app().functions('asia-northeast3').httpsCallable(n
 const SPOLL={};
 setInterval(()=>{if(!ME||!(ME.role==='student'||ME.role==='parent'))return;
   st.litems.filter(x=>x.kind==='video'&&(x.status==='processing'||(x.status==='uploading'&&(x.upPct||0)>=100))&&!SPOLL[x.id]).slice(0,4).forEach(x=>{SPOLL[x.id]=1;quietFn('apexVimeoStatus',{itemId:x.id}).catch(()=>{}).finally(()=>setTimeout(()=>delete SPOLL[x.id],20000))})},10000);
-// 관리 화면을 열면 예전에 올린 영상도 플레이어의 비메오 계정 이름 숨김 처리 (한 번만)
+// 관리 화면을 열면 예전에 올린 영상도 플레이어의 계정 이름 숨김 처리 (한 번만)
 let HIDE_DONE=false;
 function hideOldTitles(){if(HIDE_DONE||!ME||!(ME.role==='admin'||ME.role==='teacher'))return;if(!st.litems.some(x=>x.kind==='video'&&!x.embedHidden))return;HIDE_DONE=true;quietFn('apexHideTitles').catch(e=>{console.warn('hide',e);HIDE_DONE=false})}
 
@@ -1858,7 +1858,7 @@ async function upVideo(lid,file,title,k){
       onError:no,onProgress:(a,b)=>{UPS[k].pct=Math.floor(a/b*100);upPaint(k);
         if(UPS[k].pct-lastP>=2&&Date.now()-lastT>6000){lastP=UPS[k].pct;lastT=Date.now();quietFn('apexUploadProgress',{itemId:r.itemId,pct:UPS[k].pct}).catch(()=>{})}},onSuccess:ok});up.start()});
     quietFn('apexUploadProgress',{itemId:r.itemId,pct:100}).catch(()=>{});
-    UPS[k].pct=100;UPS[k].state='다 올라갔어요 · 비메오 변환 중';upPaint(k);toast('영상 올리기 성공 · '+file.name+' · 변환이 끝나면 「시청 가능」으로 바뀌어요');
+    UPS[k].pct=100;UPS[k].state='다 올라갔어요 · 변환 중';upPaint(k);toast('영상 올리기 성공 · '+file.name+' · 변환이 끝나면 「시청 가능」으로 바뀌어요');
     pollItem(r.itemId,0);upDone(k,4000);
   }catch(e){UPS[k].state='실패 · '+koErr(e);upPaint(k);toast(UPS[k].state);upDone(k,8000)}
 }
@@ -1967,16 +1967,16 @@ Object.assign(ACT,{
   ledit(v){const l=lecOf(v);if(l)lecForm(l)},
   lopen(v){st.lsel=v;ENTER=true;render();window.scrollTo(0,0)},
   lback(){st.lsel='';render()},
-  async ldel(v){const l=lecOf(v);if(!l)return;const n=itemsOf(v).length;if(!confirm(`「${l.title}」 ${ltype(l)==='material'?'자료집':'강의'}을 지울까요?\n안에 든 영상 · 자료 ${n}개도 비메오와 저장소에서 함께 지워지고 되돌릴 수 없어요.`))return;
+  async ldel(v){const l=lecOf(v);if(!l)return;const n=itemsOf(v).length;if(!confirm(`「${l.title}」 ${ltype(l)==='material'?'자료집':'강의'}을 지울까요?\n안에 든 영상 · 자료 ${n}개도 서버에서 함께 지워지고 되돌릴 수 없어요.`))return;
     toast('지우는 중이에요…');await callFn('apexLectureDelete',{id:v});st.lsel='';render();toast('삭제 완료')},
-  async lidel(v){const x=st.litems.find(i=>i.id===v);if(!x)return;const na=x.kind==='video'?st.litems.filter(i=>i.kind==='pdf'&&i.videoId===x.id).length:0;if(!confirm(`「${x.title}」을(를) 지울까요?\n${x.kind==='video'?'비메오에서도 지워지고'+(na?` 이 영상에 붙은 수업자료 ${na}개도 함께 지워지며`:''):'저장소에서도 지워지고'} 되돌릴 수 없어요.`))return;
+  async lidel(v){const x=st.litems.find(i=>i.id===v);if(!x)return;const na=x.kind==='video'?st.litems.filter(i=>i.kind==='pdf'&&i.videoId===x.id).length:0;if(!confirm(`「${x.title}」을(를) 지울까요?\n${x.kind==='video'?'서버에서도 지워지고'+(na?` 이 영상에 붙은 수업자료 ${na}개도 함께 지워지며`:''):'저장소에서도 지워지고'} 되돌릴 수 없어요.`))return;
     await callFn('apexItemDelete',{itemId:v});toast('삭제 완료')},
   lren(v){const x=st.litems.find(i=>i.id===v);if(!x)return;modal(`<h3>이름 바꾸기</h3><form data-form="lren"><input type="hidden" name="id" value="${x.id}"><div class="f"><label>${x.kind==='video'?'영상':'자료'} 제목</label><input name="title" required maxlength="120" value="${esc(x.title)}"></div><button class="btn" style="width:100%">저장</button></form>`)},
   async lup(v){lmoveOrder(v,-1)},async ldown(v){lmoveOrder(v,1)},
   async lview(v){const x=st.litems.find(i=>i.id===v);if(!x)return;
     if(x.kind==='pdf'){ACT.lpdf(v);return}
     const vm=vimeoOf(x.embedUrl||x.url);if(!vm){toast('영상 주소가 없어요');return}
-    if(x.status!=='ready')toast('아직 비메오 변환 중일 수 있어요');
+    if(x.status!=='ready')toast('아직 변환 중일 수 있어요');
     modal(`<h3>${esc(x.title)}</h3><div class="vwrap"><iframe src="${vmSrc(vm)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`,true)},
   async lpdf(v){const x=st.litems.find(i=>i.id===v);if(!x)return;const w=window.open('','_blank');
     try{const u=await STO().ref(x.path).getDownloadURL();if(w)w.location=u;else location.href=u}catch(e){if(w)w.close();toast('자료를 열지 못했어요')}},
@@ -1995,7 +1995,7 @@ Object.assign(SUB,{
         else if(!(prev&&prev.thumbPath))throw new Error('썸네일 그림을 골라 주세요');}
       const r=await callFn('apexLectureSave',d);LTHUMB=null;closeModal();if(!fd.id)st.lsel=r.id;render();toast(fd.type==='material'?(fd.id?'자료집 정보 저장 완료':'자료집 만들기 성공 · 이제 PDF를 올려 주세요'):(fd.id?'강의 정보 저장 완료':'강의 만들기 성공 · 이제 영상 · 자료를 올려 주세요'))}
     catch(e){if(!(e&&e.__shown))toast(koErr(e));b.disabled=false;b.textContent='다시 저장'}},
-  async lren(f,fd){const b=f.querySelector('button');b.disabled=true;try{await callFn('apexItemUpdate',{itemId:fd.id,title:fd.title});closeModal();toast('이름 바꾸기 완료 · 비메오에도 같이 바뀌어요')}catch(e){b.disabled=false}},
+  async lren(f,fd){const b=f.querySelector('button');b.disabled=true;try{await callFn('apexItemUpdate',{itemId:fd.id,title:fd.title});closeModal();toast('이름 바꾸기 완료')}catch(e){b.disabled=false}},
 });
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset&&el.dataset.lchg;if(!k)return;
   if(k==='lteacher'){st.lt=el.value;render()}
