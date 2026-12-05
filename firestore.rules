@@ -4,9 +4,10 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function hasMe() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
-    function isAdmin() { return signed() && (request.auth.token.email == 'admin@attheapex.co.kr' || (hasMe() && me().role == 'admin' && me().active != false)); }
+    function isDirector() { return signed() && (request.auth.token.email == 'admin@attheapex.co.kr' || (hasMe() && me().role == 'director' && me().active != false)); }
+    function isAdmin() { return isDirector() || (hasMe() && me().role == 'admin' && me().active != false); }
     function isStaff() { return isAdmin() || (hasMe() && me().role == 'teacher' && me().active != false); }
-    function isMember() { return hasMe() && me().active != false && me().role in ['student', 'parent', 'teacher', 'admin']; }
+    function isMember() { return hasMe() && me().active != false && me().role in ['student', 'parent', 'teacher', 'admin', 'director']; }
     function mySid() { return me().sid; }
     function ownRead() { return isMember() && resource.data.sid == mySid(); }
     function ownWrite() { return isMember() && request.resource.data.sid == mySid(); }
@@ -14,15 +15,14 @@ service cloud.firestore {
     // 계정
     match /users/{uid} {
       allow read: if signed() && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
+      // 관리부는 원장 계정을 만들거나 고칠 수 없음 (원장만)
+      allow create, update: if isDirector() || (isAdmin() && request.resource.data.role != 'director' && (resource == null || resource.data.role != 'director'));
+      allow delete: if isDirector() || (isAdmin() && resource.data.role != 'director');
       allow update: if signed() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange']) && request.resource.data.mustChange == false;
       allow create: if signed() && request.auth.uid == uid && request.resource.data.role == 'pending' && request.resource.data.status == 'pending' && request.resource.data.active == true;
     }
-    // 학생 · 학부모 비밀번호 (관리부만 열람)
-    match /secrets/{uid} {
-      allow read: if isAdmin();
-      allow write: if isAdmin() || (signed() && request.auth.uid == uid);
-    }
+    // 예전 비밀번호 보관 위치: 이제 쓰지 않음 (비밀번호는 로그인 서버에 암호화되어서만 저장)
+    match /secrets/{uid} { allow read, write: if false; }
     // 휴대폰 번호 중복 가입 막기 (번호당 한 계정)
     match /phones/{p} {
       allow create: if signed() && request.resource.data.uid == request.auth.uid;
@@ -36,7 +36,7 @@ service cloud.firestore {
     match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
     // 상담 신청: 누구나 접수, 관리부만 확인
     match /consults/{id} {
-      allow create: if request.resource.data.keys().hasAll(['name', 'phone']) && request.resource.data.done == false;
+      allow create: if (request.resource.data.keys().hasAll(['name', 'phone']) && request.resource.data.done == false) || isAdmin();
       allow read, update, delete: if isAdmin();
     }
     // 수업 자료
@@ -71,6 +71,40 @@ service cloud.firestore {
     match /lectureItems/{id} { allow read: if isStaff() || (isMember() && resource.data.published == true); allow write: if false; }
     match /apexUsage/{id}    { allow read: if isStaff(); allow write: if false; }
     match /apexSystem/{id}   { allow read, write: if false; }
+    // ===== 원장 전용: 수납 · 지출 · 급여 (관리부 · 선생님 · 학생 · 학부모에게는 안 보임) =====
+    match /payments/{id}    { allow read, write: if isDirector(); }
+    match /fees/{id}        { allow read, write: if isDirector(); }
+    match /expenses/{id}    { allow read, write: if isDirector(); }
+    match /staff/{id}       { allow read, write: if isDirector(); }
+    match /bills/{id}       { allow read, write: if isDirector(); }
+    match /finSettings/{id} { allow read, write: if isDirector(); }
+    match /notiLog/{id}     { allow read: if isDirector(); allow write: if false; }
+    // 급여명세: 확정한 뒤에는 바꾸거나 지울 수 없음
+    match /payroll/{id} {
+      allow read, create: if isDirector();
+      allow update, delete: if isDirector() && resource.data.final != true;
+    }
+    // ===== 직원 출퇴근 · 근무표 =====
+    match /staffList/{id} { allow read: if isStaff(); allow write: if isDirector(); }
+    match /staffAtt/{id} {
+      allow read: if isStaff();
+      allow create: if isDirector() || (isStaff() && id == request.resource.data.date + '_' + request.resource.data.staffId && request.resource.data.out == '');
+      allow update: if isDirector() || (isStaff() && resource.data.out == '' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out', 'outBy']));
+      allow delete: if isDirector();
+    }
+    match /roster/{id} {
+      allow read: if isStaff();
+      allow create, delete: if isDirector();
+      allow update: if isDirector() || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirms']));
+    }
+    match /leaves/{id} { allow read: if isStaff(); allow write: if isDirector(); }
+    // ===== 시간표 · 휴원일 · 보강 =====
+    match /timetable/{id} {
+      allow read: if isStaff() || (isMember() && resource.data.status == 'published');
+      allow write: if isAdmin();
+    }
+    match /holidays/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /makeups/{id}  { allow read: if isStaff(); allow write: if isAdmin(); }
     // 관리부 전용
     match /schedule/{id} { allow read, write: if isStaff(); }
     match /daily/{id}    { allow read, write: if isStaff(); }

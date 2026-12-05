@@ -5,7 +5,7 @@ service firebase.storage {
     function me() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
     function isStaff() {
       return signed() && (request.auth.token.email == 'admin@attheapex.co.kr'
-        || (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) && me().role in ['admin', 'teacher'] && me().active != false));
+        || (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) && me().role in ['admin', 'director', 'teacher'] && me().active != false));
     }
     // 5기가 넘으면 새 파일을 받지 않음
     function hasRoom() {

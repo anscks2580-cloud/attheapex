@@ -621,7 +621,6 @@ body.th-A .stat{border-top:3px solid var(--gold)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 </head>
 <body>
-<div class="demobar"><button class="dm-help" data-act="guide">❓ 사용법</button><span class="lb">단계</span><div class="tiers" id="tiers"></div><span class="lb">디자인</span><div class="tiers dm-theme" id="themes"></div><span class="lb">화면</span><div class="dm-roles" id="roles"></div><div class="appsw" id="appsw"></div><button class="ghost" data-act="reset">초기화</button></div>
 <nav class="top"><button class="menu-btn" data-act="side" aria-label="메뉴">☰</button><a class="brand" data-act="role" data-v="home"><img class="logo-img" src="img/mark-black.png" alt=""><span class="logo-text">에이펙스<em>영어학원</em></span></a><div class="top-title" id="toptitle"></div><span class="nav-who" id="navwho"></span><button class="btn sm line nav-home" data-act="role" data-v="home">🏠 홈페이지</button></nav>
 <div class="page" id="view"></div>
 <div id="phone" style="display:none"></div>
@@ -764,6 +763,7 @@ AUTH.onAuthStateChanged(async u=>{
     if(!d.exists){ME={uid:u.uid,role:'none'};resetData();startSubs();st.role='home';ENTER=true;render();setTimeout(()=>{if(ME&&ME.role==='none')profileModal()},80);return}
     if(d.data().active===false){toast(d.data().status==='rejected'?'가입이 승인되지 않았어요 · 학원에 문의해 주세요':'사용할 수 없는 계정이에요 · 학원에 문의해 주세요');await AUTH.signOut();return}
     ME={uid:u.uid,...d.data()};
+    if(ME.role==='director'){ME.role='admin';ME.dir=true}else if(u.email===ADMIN_EMAIL)ME.dir=true;
     if(ME.role==='pending'){resetData();startSubs();st.role='home';ENTER=true;render();if(GO_ROLE){GO_ROLE=false;setTimeout(pendingModal,80)}return}
     if(ME.role==='teacher')st.sel.teacher=ME.tid||u.uid;
     if(ME.role==='student')st.sel.student=ME.sid;
@@ -853,17 +853,17 @@ function renderPhone(){
 
 /* ===== 화면 그리기 ===== */
 function renderHeader(){
-  $('#themes').innerHTML=[['A','A 칠판'],['B','B 모눈'],['C','C 세로메뉴']].map(([k,n])=>`<button data-act="hpv" data-v="${k}" class="${st.hp===k?'on':''}">${n}</button>`).join('');
   document.body.classList.remove('th-A','th-B','th-C');document.body.classList.add('th-'+st.hp);
+  if($('#themes')){$('#themes').innerHTML=[['A','A 칠판'],['B','B 모눈'],['C','C 세로메뉴']].map(([k,n])=>`<button data-act="hpv" data-v="${k}" class="${st.hp===k?'on':''}">${n}</button>`).join('');
   $('#tiers').innerHTML=[1,2,3,4].map(t=>`<button data-act="tier" data-v="${t}" class="${st.tier===t?'on':''}" style="${st.tier===t?`background:${TIERS[t].c}`:''}">${TIERS[t].n}</button>`).join('');
   let a;
   if(st.tier===1)a=`<span style="opacity:.75">학원 앱: 스탠다드부터</span>`;
   else if(st.tier===4)a=`학원 앱 <span class="pill" style="background:rgba(255,255,255,.18);color:#fff">하이퍼 포함</span>`;
   else a=`학원 앱 <button class="sw ${st.app?'on':''}" data-act="app"></button><span style="opacity:.85">${st.app?'사용':'사용 안 함'}</span>`;
-  $('#appsw').innerHTML=a;
+  $('#appsw').innerHTML=a;}
   const IC={home:'🏠',student:'🎒',parent:'👪',teacher:'👩‍🏫',admin:'🗂️',director:'👔',price:'📋'};
   const TT={student:'학생 페이지',parent:'학부모 페이지',teacher:'선생님 페이지',admin:'관리자 페이지',director:'원장 페이지',price:'단계 안내'};
-  $('#roles').innerHTML=ROLES.map(r=>`<button data-act="role" data-v="${r.id}" class="${st.role===r.id?'on':''}">${IC[r.id]} ${r.n}${st.tier<r.t?`<span class="lk">🔒</span>`:''}</button>`).join('');
+  if($('#roles'))$('#roles').innerHTML=ROLES.map(r=>`<button data-act="role" data-v="${r.id}" class="${st.role===r.id?'on':''}">${IC[r.id]} ${r.n}${st.tier<r.t?`<span class="lk">🔒</span>`:''}</button>`).join('');
   $('#toptitle').textContent=TT[st.role]||'';
   document.body.classList.toggle('on-home',st.role==='home');
   const WHO={home:'',student:()=>selStu('student').name+' 학생 로그인',parent:()=>selStu('parent').name+' 학부모 로그인',teacher:()=>selT().name+' 로그인',admin:'관리부 로그인',director:'원장 로그인',price:''};
@@ -1287,10 +1287,6 @@ function onEnterRole(r){
 
 /* ===== 버튼 동작 ===== */
 const ACT={
-  tier(v){ENTER=true;ENTER_ROLE=true;st.tier=+v;$('#modal').innerHTML='';plStop();PL=null;render();toast(`${TIERS[v].n} 단계로 바뀌었어요`)},
-  app(){st.app=!st.app;render();toast(st.app?'학원 앱을 사용해요':'학원 앱을 쓰지 않아요')},
-  reset(){modal(`<h3>시연 초기화</h3><p>입력한 내용을 모두 지우고 처음 상태로 돌릴까요?</p><div class="row"><button class="btn bad" data-act="doreset">초기화</button><button class="btn line" data-act="mclose">취소</button></div>`)},
-  doreset(){ENTER=true;ENTER_ROLE=true;st=seed();$('#modal').innerHTML='';render();toast('처음 상태로 돌아갔어요')},
   role(v){if(v!=='home'&&(!ME||ME.role!==v)){ACT.login();return}ENTER=true;ENTER_ROLE=true;st.role=v;$('#modal').innerHTML='';plStop();PL=null;render();window.scrollTo(0,0);onEnterRole(v)},
   menu(v){ENTER=true;st.menu[st.role]=v;document.body.classList.remove('side-open');render();window.scrollTo(0,0)},
   goto(v){ENTER=true;st.menu[st.role]=v;closeModal();window.scrollTo(0,0)},
@@ -1300,7 +1296,6 @@ const ACT={
   phtog(){st.phoneOpen=!st.phoneOpen;renderPhone();save()},
   scrollto(v){const e=document.getElementById(v);if(e)window.scrollTo({top:e.getBoundingClientRect().top+window.scrollY-(st.hp==='C'&&innerWidth>900?60:130),behavior:'smooth'})},
   side(){document.body.classList.toggle('side-open')},
-  hpv(v){ENTER=true;ENTER_ROLE=true;st.hp=v;render();toast(({A:'A 칠판',B:'B 모눈',C:'C 세로메뉴'})[v]+' 디자인으로 바뀌었어요')},
   hpnotice(v){const ns=[...(st.popup.on?[{title:st.popup.title,text:st.popup.text}]:[]),...st.notices];const n=ns[+v];if(n)modal(`<span class="pill blue">공지사항</span><h3 style="margin-top:10px">${esc(n.title)}</h3><p style="white-space:pre-line">${esc(n.text)}</p>`)},
   hpvideo(){ACT.mypage();return;if(st.tier<2){modal(`<div style="text-align:center;padding:6px"><div style="font-size:38px">🔒</div><h3>온라인 강의실은 ${tb(2)}부터</h3><p class="muted" style="margin-bottom:16px">베이직은 홈페이지와 상담 신청까지예요. 스탠다드부터 학생 로그인과 영상 강의가 열려요.</p><button class="btn acc" style="background:${TIERS[2].c}" data-act="tier" data-v="2">스탠다드로 바꿔서 보기</button></div>`);return}ACT.role('student')},
   guide(){st.guided=true;save();modal(`<span class="pill blue">처음 보시는 분께</span><h3 style="margin-top:10px;font-size:20px">에이펙스영어학원 관리 시스템 시연</h3><p class="muted">맨 위 남색 줄은 시연을 조작하는 곳이고, 그 아래가 실제로 학원에서 쓰게 될 화면이에요.</p>
@@ -1357,26 +1352,26 @@ const SUB={
 };
 
 /* ===== 실제 운영용 추가 화면 ===== */
-const RN={admin:'관리부',teacher:'선생님',student:'학생',parent:'학부모',pending:'승인 대기'};
+const RN={director:'원장',admin:'관리부',teacher:'선생님',student:'학생',parent:'학부모',pending:'승인 대기'};
 function vAaccounts(){
-  const us=(st.users||[]).filter(u=>u.role!=='pending').slice().sort((a,b)=>(['admin','teacher','student','parent'].indexOf(a.role)-['admin','teacher','student','parent'].indexOf(b.role))||String(a.name).localeCompare(String(b.name)));
+  const us=(st.users||[]).filter(u=>u.role!=='pending').slice().sort((a,b)=>(['director','admin','teacher','student','parent'].indexOf(a.role)-['director','admin','teacher','student','parent'].indexOf(b.role))||String(a.name).localeCompare(String(b.name)));
   const ss=act();
   return `<h2>계정 관리</h2><p class="desc">만든 아이디와 비밀번호로 로그인하면 선생님 · 학생 · 학부모 화면으로 각각 들어가요</p>${pendingSection()}
   <form class="card" data-form="addacc"><div class="grid g3">
-    <div class="f"><label>구분</label><select name="role"><option value="student">학생</option><option value="parent">학부모</option><option value="teacher">선생님</option><option value="admin">관리부</option></select></div>
+    <div class="f"><label>구분</label><select name="role"><option value="student">학생</option><option value="parent">학부모</option><option value="teacher">선생님</option><option value="admin">관리부</option>${ME&&ME.dir?'<option value="director">원장</option>':''}</select></div>
     <div class="f"><label>연결할 학생 (학생 · 학부모)</label><select name="sid">${ss.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.grade)})</option>`).join('')||'<option value="">학생 관리에서 먼저 학생을 등록해 주세요</option>'}</select></div>
     <div class="f"><label>이름 (선생님 · 관리부)</label><input name="name" placeholder="예) 홍길동T"></div>
     <div class="f"><label>아이디</label><input name="id" required autocomplete="off" placeholder="영문 · 숫자 3자 이상"></div>
-    <div class="f"><label>비밀번호</label><input name="pw" required minlength="4" autocomplete="new-password" placeholder="4자 이상"></div>
+    <div class="f"><label>비밀번호</label><input name="pw" required minlength="8" autocomplete="new-password" placeholder="8자 이상"></div>
     <div class="f" style="display:flex;align-items:flex-end"><button class="btn" style="width:100%">계정 만들기</button></div></div>
     <p class="muted" style="margin:6px 0 0">학생 · 학부모 이름은 연결한 학생 이름으로 자동으로 들어가요. 비밀번호는 로그인 후 오른쪽 위 「비밀번호 변경」에서 직접 바꿀 수 있어요.</p></form>
-  <div class="card tw"><table><tr><th>구분</th><th>이름</th><th>아이디</th><th>연결 학생</th><th>상태</th><th></th></tr>${us.map(u=>`<tr style="${u.active===false?'opacity:.5':''}"><td>${RN[u.role]||esc(u.role)}</td><td><b>${esc(u.name||'')}</b></td><td>${esc(u.loginId||'')}</td><td>${u.sid?esc(stu(u.sid).name)+` <span class="muted">${esc(stu(u.sid).grade||'')}</span>`:'-'}</td><td>${u.active===false?'<span class="pill">사용 중지</span>':'<span class="pill ok">사용 중</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="accedit" data-v="${u.id}">수정</button> ${u.loginId==='admin'||u.id===(ME&&ME.uid)?'':`<button class="btn sm line" data-act="accact" data-v="${u.id}">${u.active===false?'다시 사용':'사용 중지'}</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">계정이 없어요</td></tr>'}</table></div>`;
+  <div class="card tw"><table><tr><th>구분</th><th>이름</th><th>아이디</th><th>연결 학생</th><th>상태</th><th></th></tr>${us.map(u=>`<tr style="${u.active===false?'opacity:.5':''}"><td>${RN[u.role]||esc(u.role)}</td><td><b>${esc(u.name||'')}</b></td><td>${esc(u.loginId||'')}</td><td>${u.sid?esc(stu(u.sid).name)+` <span class="muted">${esc(stu(u.sid).grade||'')}</span>`:'-'}</td><td>${u.active===false?'<span class="pill">사용 중지</span>':'<span class="pill ok">사용 중</span>'}</td><td style="white-space:nowrap"><button class="btn sm" data-act="accedit" data-v="${u.id}">수정</button> ${u.loginId==='admin'||u.id===(ME&&ME.uid)||(u.role==='director'&&!(ME&&ME.dir))?'':`<button class="btn sm line" data-act="accact" data-v="${u.id}">${u.active===false?'다시 사용':'사용 중지'}</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">계정이 없어요</td></tr>'}</table></div>`;
 }
 /* ----- 관리부: 계정 · 학생 정보 수정 ----- */
 function accEdit(uid,sid){
   const u=uid?(st.users||[]).find(x=>x.id===uid):null;
   sid=sid||(u&&u.sid)||'';const s=sid?st.students.find(x=>x.id===sid):null;
-  const sp=u&&(u.role==='student'||u.role==='parent');
+  const sp=u&&(u.role==='student'||u.role==='parent');if(u&&u.role==='director'&&!(ME&&ME.dir)){toast('원장 계정은 원장만 고칠 수 있어요');return}
   const G=['초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
   modal(`<h3>${u?esc(u.name||'')+' 정보 수정':esc(s?s.name:'')+' 학생 정보 수정'}</h3><form data-form="accedit"><input type="hidden" name="uid" value="${uid||''}"><input type="hidden" name="sid0" value="${sid}">
   ${u?`<div class="card" style="margin:0 0 12px;padding:12px"><b>계정</b><div class="grid g2" style="margin-top:8px">
@@ -1462,7 +1457,7 @@ Object.assign(ACT,{
   login(){modal(`<div style="max-width:360px;margin:0 auto"><img src="img/mark-black.png" alt="" style="height:44px;display:block;margin:4px auto 10px"><h3 style="text-align:center">로그인</h3><form data-form="login"><div class="f"><label>아이디</label><input name="id" required autocomplete="username" autocapitalize="off"></div><div class="f"><label>비밀번호</label><input type="password" name="pw" required autocomplete="current-password"></div><button class="btn" style="width:100%;padding:12px">로그인</button></form><div class="or"><span>간편 로그인</span></div>${snsButtons()}<p style="text-align:center;margin-top:14px"><button class="linkbtn" data-act="signup">처음이신가요? <b>회원가입</b></button></p></div>`)},
   logout(){AUTH.signOut().then(()=>toast('로그아웃했어요'))},
   mypage(){if(ME&&ME.role==='pending'){pendingModal();return}if(ME&&ME.role==='none'){profileModal();return}if(ME)ACT.role(ME.role);else ACT.login()},
-  pwchange(){modal(`<h3>비밀번호 변경</h3><form data-form="pw"><div class="f"><label>새 비밀번호</label><input type="password" name="pw" required minlength="4" autocomplete="new-password"></div><div class="f"><label>새 비밀번호 확인</label><input type="password" name="pw2" required minlength="4" autocomplete="new-password"></div><button class="btn">바꾸기</button></form>`)},
+  pwchange(){modal(`<h3>비밀번호 변경</h3><form data-form="pw"><div class="f"><label>새 비밀번호</label><input type="password" name="pw" required minlength="8" autocomplete="new-password" placeholder="8자 이상"></div><div class="f"><label>새 비밀번호 확인</label><input type="password" name="pw2" required minlength="8" autocomplete="new-password"></div><button class="btn">바꾸기</button></form>`)},
   accact(v){const u=(st.users||[]).find(x=>x.id===v);if(!u)return;DB.collection('users').doc(v).update({active:u.active===false}).then(()=>toast(u.active===false?'다시 사용할 수 있어요':'사용을 멈췄어요 · 이 계정으로는 로그인되지 않아요')).catch(()=>toast('바꾸지 못했어요'))},
   cdel(v){if(act().some(s=>s.cid===v)){toast('이 반에 학생이 있어요 · 학생 반을 먼저 옮겨 주세요');return}st.classes=st.classes.filter(c=>c.id!==v);render();toast('반을 지웠어요')},
   ndel(v){st.notices=st.notices.filter(n=>n.id!==v);render();toast('공지를 지웠어요')},
@@ -1470,16 +1465,17 @@ Object.assign(ACT,{
 });
 Object.assign(SUB,{
   async login(f,fd){const b=f.querySelector('button');b.disabled=true;GO_ROLE=true;try{await signInAny(AUTH,fd.id,fd.pw);if(!$('#modal [data-form=pwfirst]'))$('#modal').innerHTML=''}catch(e){GO_ROLE=false;toast('아이디 또는 비밀번호를 확인해 주세요')}finally{b.disabled=false}},
-  async pw(f,fd){if(fd.pw!==fd.pw2){toast('두 비밀번호가 달라요');return}try{await AUTH.currentUser.updatePassword(PWX(fd.pw));if(ME.role==='student'||ME.role==='parent')await DB.collection('secrets').doc(ME.uid).set({pw:fd.pw,updated:Date.now()});closeModal();toast('비밀번호를 바꿨어요')}catch(e){toast(e.code==='auth/requires-recent-login'?'보안을 위해 로그아웃 후 다시 로그인한 다음 바꿔 주세요':'바꾸지 못했어요')}},
+  async pw(f,fd){if(String(fd.pw).length<8){toast('비밀번호는 8자 이상으로 정해 주세요');return}if(fd.pw!==fd.pw2){toast('두 비밀번호가 달라요');return}try{await AUTH.currentUser.updatePassword(PWX(fd.pw));closeModal();toast('비밀번호를 바꿨어요')}catch(e){toast(e.code==='auth/requires-recent-login'?'보안을 위해 로그아웃 후 다시 로그인한 다음 바꿔 주세요':'바꾸지 못했어요')}},
   async addacc(f,fd){
     const id=String(fd.id||'').trim().toLowerCase();if(!/^[a-z0-9._-]{3,30}$/.test(id)){toast('아이디는 영문 · 숫자 3자 이상으로 넣어 주세요');return}
+    if(String(fd.pw||'').length<8){toast('비밀번호는 8자 이상으로 넣어 주세요');return}if(fd.role==='director'&&!(ME&&ME.dir)){toast('원장 계정은 원장만 만들 수 있어요');return}
     if((st.users||[]).some(u=>u.loginId===id)){toast('이미 있는 아이디예요');return}
     let name=String(fd.name||'').trim(),sid=null;
     if(fd.role==='student'||fd.role==='parent'){const s=st.students.find(x=>x.id===fd.sid);if(!s){toast('연결할 학생을 골라 주세요');return}sid=s.id;name=s.name+(fd.role==='parent'?' 학부모':'')}
     else if(!name){toast('이름을 넣어 주세요');return}
     const b=f.querySelector('button');b.disabled=true;b.textContent='만드는 중…';
     try{const uid=await makeAuthUser(id,PWX(fd.pw));const doc={role:fd.role,name,loginId:id,active:true,created:Date.now()};if(sid)doc.sid=sid;if(fd.role==='teacher')doc.tid=uid;
-      await DB.collection('users').doc(uid).set(doc);if(sid)await DB.collection('secrets').doc(uid).set({pw:fd.pw,updated:Date.now()});
+      await DB.collection('users').doc(uid).set(doc);
       if(fd.role==='teacher'){st.teachers.push({id:uid,name,branch:'본관'});save()}
       f.reset();toast(`${name} 계정을 만들었어요 · 아이디 ${id}`)}
     catch(e){console.error(e);toast(e.code==='auth/email-already-in-use'?'이미 있는 아이디예요':'계정을 만들지 못했어요')}
@@ -1494,28 +1490,26 @@ const hexU=s=>Array.from(new TextEncoder().encode(s)).map(b=>b.toString(16).padS
 function makerAuth(){const app2=firebase.apps.find(a=>a.name==='maker')||firebase.initializeApp(FB_CFG,'maker');return app2.auth()}
 async function signInAny(a,id,pw){try{return await a.signInWithEmailAndPassword(idEmail(id),PWX(pw))}catch(e){return await a.signInWithEmailAndPassword(idEmail(id),pw)}}
 let SECRETS={};
-function loadSecrets(){if(!ME||ME.role!=='admin')return;UNSUB.push(DB.collection('secrets').onSnapshot(s=>{SECRETS={};s.docs.forEach(d=>SECRETS[d.id]=d.data());later()},e=>console.warn('secrets',e.code)))}
+function loadSecrets(){}
+/* 임시 비밀번호: 8자 (영문 소문자 + 숫자) · 화면에 한 번만 보여 주고 어디에도 저장하지 않음 */
+function tempPw(){const A='abcdefghjkmnpqrstuvwxyz',N='23456789',all=A+N,r=n=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]%n};let p=A[r(A.length)]+N[r(N.length)];while(p.length<8)p+=all[r(all.length)];return p.split('').sort(()=>r(3)-1).join('')}
+function showTempPw(list){list=(list||[]).filter(Boolean);if(!list.length)return;window.__tpw=list;modal(`<h3>임시 비밀번호</h3><p class="muted">이 창을 닫으면 다시 볼 수 없어요 · 학생에게 전달하거나 엑셀로 받아 두세요. 학생은 처음 로그인할 때 새 비밀번호(8자 이상)로 바꿔요.</p><div class="tw" style="max-height:50vh;overflow:auto"><table><tr><th>이름</th><th>아이디</th><th>임시 비밀번호</th></tr>${list.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.id)}</td><td><b style="font-family:monospace;font-size:15px">${esc(x.pw)}</b></td></tr>`).join('')}</table></div><div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-act="tpwxl">엑셀로 받기</button><button class="btn line" data-act="mclose">닫기</button></div>`)}
 function accOf(sid){return (st.users||[]).find(u=>u.role==='student'&&u.sid===sid)}
 function uniqueId(name){const used=new Set((st.users||[]).map(u=>u.loginId));let id=name,n=2;while(used.has(id)){id=name+n;n++}used.add(id);return id}
 async function makeStudentAccount(s){
   const id=uniqueId(s.name);const a=makerAuth();await a.setPersistence(firebase.auth.Auth.Persistence.NONE);
-  const c=await a.createUserWithEmailAndPassword(idEmail(id),PWX('0000'));const uid=c.user.uid;await a.signOut();
+  const pw=tempPw();const c=await a.createUserWithEmailAndPassword(idEmail(id),PWX(pw));const uid=c.user.uid;await a.signOut();
   const doc={role:'student',name:s.name,loginId:id,sid:s.id,active:true,mustChange:true,created:Date.now()};
-  await DB.collection('users').doc(uid).set(doc);await DB.collection('secrets').doc(uid).set({pw:'0000',updated:Date.now()});
-  st.users.push({...doc,id:uid});return id}
+  await DB.collection('users').doc(uid).set(doc);
+  st.users.push({...doc,id:uid});return {name:s.name,id,pw}}
 async function adminSetPw(uid,newPw){
-  const u=(st.users||[]).find(x=>x.id===uid);if(!u)throw new Error('nouser');
-  const cur=SECRETS[uid]&&SECRETS[uid].pw;if(cur==null)throw new Error('nopw');
-  const a=makerAuth();await a.setPersistence(firebase.auth.Auth.Persistence.NONE);
-  const cred=await signInAny(a,u.loginId,cur);await cred.user.updatePassword(PWX(newPw));await a.signOut();
-  await DB.collection('secrets').doc(uid).set({pw:String(newPw),updated:Date.now()});
-  await DB.collection('users').doc(uid).update({mustChange:String(newPw)==='0000'});
+  const r=await firebase.app().functions('asia-northeast3').httpsCallable('apexAdminPw')({uid,pw:newPw||''});return r.data;
 }
 let XLSXP=null;function loadXLSX(){return XLSXP||(XLSXP=new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{XLSXP=null;no()};document.head.appendChild(s)}))}
 const COLS=['이름','학년','학교','반','학생 연락처','보호자 연락처'];
 function vAstudents(){
   const list=st.students.filter(s=>st.showLeft||s.active);
-  return `<h2>학생 관리</h2><p class="desc">엑셀로 한꺼번에 올리면 학생 계정이 바로 만들어져요 · 아이디는 이름, 처음 비밀번호는 0000 · 학생은 처음 로그인할 때 비밀번호를 바꿔야 시작할 수 있어요</p>
+  return `<h2>학생 관리</h2><p class="desc">엑셀로 한꺼번에 올리면 학생 계정이 바로 만들어져요 · 아이디는 이름, 처음 비밀번호는 임시 비밀번호(8자)로 한 번만 보여 드려요 · 학생은 처음 로그인할 때 비밀번호를 바꿔야 시작할 수 있어요 · 비밀번호는 암호화되어 저장되고 화면에 보이지 않아요</p>
   <div class="card"><h3>엑셀로 학생 명단 올리기</h3>
     <p class="muted" style="margin:0 0 10px">첫 줄 제목: ${COLS.join(' · ')} · 반 이름이 없으면 새 반으로 만들어져요 · 같은 이름 · 같은 학교 학생은 건너뛰어요</p>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn line" data-act="xltpl">양식 내려받기</button><label class="btn" style="cursor:pointer">엑셀 파일 올리기<input type="file" id="xlfile" accept=".xlsx,.xls,.csv" style="display:none" data-chg="xlfile"></label></div>
@@ -1529,16 +1523,16 @@ function vAstudents(){
     <div class="f"><label>보호자 연락처</label><input name="pphone" placeholder="010-0000-0000"></div></div>
     <button class="btn">학생 추가 · 계정 만들기</button></form>
   <div class="card tw"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${list.filter(s=>s.active).length}명</b><label class="row muted"><input type="checkbox" data-chg="showleft" ${st.showLeft?'checked':''}> 퇴원생도 보기</label></div>
-  <table><tr><th>이름</th><th>학년</th><th>학교</th><th>반</th><th>학생 연락처</th><th>보호자 연락처</th><th>출결 코드</th><th>아이디</th><th>비밀번호</th><th></th></tr>${list.map(s=>{const u=accOf(s.id),sec=u&&SECRETS[u.id];return `<tr style="${s.active?'':'opacity:.5'}"><td><b>${esc(s.name)}</b>${s.active?'':' <span class="pill">퇴원</span>'}</td><td>${esc(s.grade)}</td><td>${esc(s.school||'')}</td><td><select data-chg="scls" data-id="${s.id}" style="min-width:120px">${st.classes.map(c=>`<option value="${c.id}" ${c.id===s.cid?'selected':''}>${esc(c.name)}</option>`).join('')}</select></td><td>${esc(s.phone||'')}</td><td>${esc(s.pphone||'')}</td><td>${esc(s.code||'')}</td>
+  <table><tr><th>이름</th><th>학년</th><th>학교</th><th>반</th><th>학생 연락처</th><th>보호자 연락처</th><th>출결 코드</th><th>아이디</th><th>비밀번호</th><th></th></tr>${list.map(s=>{const u=accOf(s.id);return `<tr style="${s.active?'':'opacity:.5'}"><td><b>${esc(s.name)}</b>${s.active?'':' <span class="pill">퇴원</span>'}</td><td>${esc(s.grade)}</td><td>${esc(s.school||'')}</td><td><select data-chg="scls" data-id="${s.id}" style="min-width:120px">${st.classes.map(c=>`<option value="${c.id}" ${c.id===s.cid?'selected':''}>${esc(c.name)}</option>`).join('')}</select></td><td>${esc(s.phone||'')}</td><td>${esc(s.pphone||'')}</td><td>${esc(s.code||'')}</td>
     <td>${u?esc(u.loginId):`<button class="btn sm line" data-act="mkacc" data-v="${s.id}">계정 만들기</button>`}</td>
-    <td>${u?`<div class="row" style="gap:4px;flex-wrap:nowrap"><input id="pw-${u.id}" value="${esc(sec?sec.pw:'')}" style="width:90px">${u.mustChange?'<span class="pill warn">변경 전</span>':''}</div>`:''}</td>
-    <td style="white-space:nowrap"><button class="btn sm" data-act="sedit" data-v="${s.id}">수정</button> ${u?`<button class="btn sm" data-act="pwset" data-v="${u.id}">저장</button> <button class="btn sm line" data-act="pwreset" data-v="${u.id}">재설정</button> `:''}<button class="btn sm line" data-act="leave" data-v="${s.id}">${s.active?'퇴원':'복귀'}</button>${s.active?'':` <button class="btn sm bad" data-act="sdel" data-v="${s.id}">완전 삭제</button>`}</td></tr>`}).join('')||'<tr><td colspan="10" class="empty">등록된 학생이 없어요</td></tr>'}</table></div>`;
+    <td>${u?(u.mustChange?'<span class="pill warn">처음 변경 전</span>':'<span class="muted">●●●●●●●●</span>'):''}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-act="sedit" data-v="${s.id}">수정</button> ${u?`<button class="btn sm line" data-act="pwset" data-v="${u.id}">비밀번호 정하기</button> <button class="btn sm line" data-act="pwreset" data-v="${u.id}">임시 비밀번호</button> `:''}<button class="btn sm line" data-act="leave" data-v="${s.id}">${s.active?'퇴원':'복귀'}</button>${s.active?'':` <button class="btn sm bad" data-act="sdel" data-v="${s.id}">완전 삭제</button>`}</td></tr>`}).join('')||'<tr><td colspan="10" class="empty">등록된 학생이 없어요</td></tr>'}</table></div>`;
 }
 function newCode(){let code;do{code=String(1000+Math.floor(Math.random()*9000))}while(st.students.some(s=>s.code===code));return code}
 const normPhone=v=>{let d=String(v==null?'':v).replace(/[^0-9]/g,'');if(/^1\d{8,9}$/.test(d))d='0'+d;return d.replace(/^(01\d)(\d{3,4})(\d{4})$/,'$1-$2-$3').replace(/^(02)(\d{3,4})(\d{4})$/,'$1-$2-$3').replace(/^(0\d{2})(\d{3,4})(\d{4})$/,'$1-$2-$3')};
 async function importRows(rows){
   const P=t=>{const e=$('#xlprog');if(e)e.textContent=t};
-  let made=0,skip=0,fail=[];
+  let made=0,skip=0,fail=[];const tp=[];
   for(let i=0;i<rows.length;i++){const r=rows[i];const name=String(r['이름']||'').trim();if(!name)continue;
     const school=String(r['학교']||'').trim();
     if(st.students.some(s=>s.name===name&&(s.school||'')===school&&s.active)){skip++;continue}
@@ -1547,19 +1541,18 @@ async function importRows(rows){
     const s={id:nid('s'),name,grade:String(r['학년']||'').trim(),school,cid:c?c.id:'',phone:normPhone(r['학생 연락처']),pphone:normPhone(r['보호자 연락처']),parentApp:false,kakao:true,code:newCode(),active:true,ts:Date.now()};
     st.students.push(s);save();
     P(`${i+1} / ${rows.length} · ${name} 계정 만드는 중…`);
-    try{await makeStudentAccount(s);made++}catch(e){console.error(e);fail.push(name)}
+    try{tp.push(await makeStudentAccount(s));made++}catch(e){console.error(e);fail.push(name)}
   }
   render();
   const msg=`${made}명 등록 완료${skip?` · ${skip}명은 이미 있어서 건너뜀`:''}${fail.length?` · 계정 실패: ${fail.join(', ')} (명단에서 「계정 만들기」로 다시 시도)`:''}`;
-  setTimeout(()=>{P(msg)},50);toast(msg);
+  setTimeout(()=>{P(msg)},50);toast(msg);showTempPw(tp);
 }
 Object.assign(ACT,{
   async sdel(v){const s=st.students.find(x=>x.id===v);if(!s)return;if(s.active){toast('퇴원 처리한 학생만 완전히 지울 수 있어요');return}
     if(!confirm(s.name+' 학생을 완전히 지울까요?\n학생 · 학부모 계정, 출결, 시청 기록, 보고서, 결석 사유서가 모두 지워지고 되돌릴 수 없어요.'))return;
     const accs=(st.users||[]).filter(u=>u.sid===v);
-    for(const u of accs){const pw=SECRETS[u.id]&&SECRETS[u.id].pw;
-      if(pw!=null){try{const a=makerAuth();await a.setPersistence(firebase.auth.Auth.Persistence.NONE);const c=await signInAny(a,u.loginId,pw);await c.user.delete();await a.signOut()}catch(err){console.warn('계정 삭제',err)}}
-      await DB.collection('secrets').doc(u.id).delete().catch(()=>{});if(u.phone)await DB.collection('phones').doc(String(u.phone).replace(/[^0-9]/g,'')).delete().catch(()=>{});await DB.collection('users').doc(u.id).delete().catch(()=>{});}
+    if(accs.length){try{await firebase.app().functions('asia-northeast3').httpsCallable('apexDeleteAccounts')({uids:accs.map(u=>u.id)})}catch(err){console.warn('계정 삭제',err)}}
+    for(const u of accs){if(u.phone)await DB.collection('phones').doc(String(u.phone).replace(/[^0-9]/g,'')).delete().catch(()=>{});await DB.collection('users').doc(u.id).delete().catch(()=>{});}
     Object.keys(st.progress).forEach(k=>{if(k.startsWith(v+'|'))delete st.progress[k]});
     Object.values(st.attendance).forEach(m=>{if(m)delete m[v]});
     st.reports=st.reports.filter(r=>r.sid!==v);st.absences=st.absences.filter(a=>a.sid!==v);
@@ -1567,23 +1560,24 @@ Object.assign(ACT,{
   async xltpl(){try{await loadXLSX()}catch(e){toast('엑셀 도구를 불러오지 못했어요');return}
     const ws=XLSX.utils.aoa_to_sheet([COLS,['홍길동','중2','평촌중','중2 문법반','01012345678','01098765432']]);ws['!cols']=COLS.map(()=>({wch:16}));for(let r=1;r<=300;r++)['E','F'].forEach(c=>{const k=c+(r+1);ws[k]=ws[k]||{t:'s',v:''};ws[k].t='s';ws[k].z='@'});ws['!ref']='A1:F301';
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'학생 명단');XLSX.writeFile(wb,'에이펙스_학생명단_양식.xlsx')},
-  async mkacc(v){const s=st.students.find(x=>x.id===v);if(!s)return;try{const id=await makeStudentAccount(s);render();toast(`${s.name} 계정 · 아이디 ${id} · 비밀번호 0000`)}catch(e){console.error(e);toast('계정을 만들지 못했어요')}},
-  async pwset(v){const el=document.getElementById('pw-'+v),pw=el?el.value.trim():'';if(pw.length<4){toast('비밀번호는 4자 이상으로 넣어 주세요');return}
-    try{await adminSetPw(v,pw);toast('비밀번호를 바꿨어요')}catch(e){console.error(e);toast('바꾸지 못했어요 · 저장된 비밀번호가 실제와 다를 수 있어요')}},
-  async pwreset(v){const u=(st.users||[]).find(x=>x.id===v);if(!u)return;
-    try{await adminSetPw(v,'0000');toast(`${u.name} 비밀번호를 0000으로 되돌렸어요 · 다음 로그인 때 새로 정해요`)}catch(e){console.error(e);toast('재설정하지 못했어요 · 저장된 비밀번호가 실제와 다를 수 있어요')}},
+  async mkacc(v){const s=st.students.find(x=>x.id===v);if(!s)return;try{const r=await makeStudentAccount(s);render();showTempPw([r])}catch(e){console.error(e);toast('계정을 만들지 못했어요')}},
+  pwset(v){const u=(st.users||[]).find(x=>x.id===v);if(!u)return;modal(`<h3>${esc(u.name)} 비밀번호 정하기</h3><form data-form="pwset"><input type="hidden" name="uid" value="${u.id}"><div class="f"><label>새 비밀번호 (8자 이상)</label><input type="password" name="pw" required minlength="8" autocomplete="new-password"></div><label class="row" style="gap:6px;color:var(--txt);margin-bottom:12px"><input type="checkbox" name="must" checked> 다음 로그인 때 본인이 다시 바꾸게 하기</label><button class="btn" style="width:100%">저장</button></form>`)},
+  async pwreset(v){const u=(st.users||[]).find(x=>x.id===v);if(!u)return;if(!confirm(u.name+' 임시 비밀번호를 새로 만들까요?\n지금 비밀번호로는 더 이상 로그인되지 않아요.'))return;
+    try{const r=await adminSetPw(v,'');showTempPw([{name:u.name,id:u.loginId,pw:r.pw}])}catch(e){console.error(e);toast('바꾸지 못했어요 · 잠시 후 다시 해 주세요')}},
+  async tpwxl(){const l=window.__tpw||[];await loadXLSX();const ws=XLSX.utils.aoa_to_sheet([['이름','아이디','임시 비밀번호'],...l.map(x=>[x.name,x.id,x.pw])]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'임시 비밀번호');XLSX.writeFile(wb,'에이펙스_임시비밀번호_'+TODAY+'.xlsx')},
 });
 Object.assign(SUB,{
+  async pwset(f,fd){if(String(fd.pw).length<8){toast('8자 이상으로 넣어 주세요');return}const b=f.querySelector('button');b.disabled=true;try{await firebase.app().functions('asia-northeast3').httpsCallable('apexAdminPw')({uid:fd.uid,pw:fd.pw,must:!!fd.must});closeModal();toast('비밀번호를 바꿨어요')}catch(e){console.error(e);b.disabled=false;toast('바꾸지 못했어요 · 잠시 후 다시 해 주세요')}},
   async addstu(f,fd){if(!fd.cid){toast('반 · 공지 관리에서 반을 먼저 만들어 주세요');return}
     const s={id:nid('s'),name:fd.name.trim(),grade:fd.grade,school:(fd.school||'').trim(),cid:fd.cid,phone:normPhone(fd.phone),pphone:normPhone(fd.pphone),parentApp:false,kakao:true,code:newCode(),active:true,ts:Date.now()};
     st.students.push(s);save();f.reset();
-    try{const id=await makeStudentAccount(s);render();toast(`${s.name} 등록 · 아이디 ${id} · 비밀번호 0000 · 출결 코드 ${s.code}`)}catch(e){console.error(e);render();toast('학생은 등록했지만 계정을 만들지 못했어요 · 명단에서 「계정 만들기」를 눌러 주세요')}},
-  async pwfirst(f,fd){const p=String(fd.pw||'');if(p.length<4){toast('4자 이상으로 정해 주세요');return}if(p==='0000'){toast('0000이 아닌 비밀번호로 정해 주세요');return}if(p!==fd.pw2){toast('두 비밀번호가 달라요');return}
+    try{const r=await makeStudentAccount(s);render();toast(`${s.name} 등록 · 출결 코드 ${s.code}`);showTempPw([r])}catch(e){console.error(e);render();toast('학생은 등록했지만 계정을 만들지 못했어요 · 명단에서 「계정 만들기」를 눌러 주세요')}},
+  async pwfirst(f,fd){const p=String(fd.pw||'');if(p.length<8){toast('8자 이상으로 정해 주세요');return}if(p!==fd.pw2){toast('두 비밀번호가 달라요');return}
     const b=f.querySelector('button');b.disabled=true;
-    try{await AUTH.currentUser.updatePassword(PWX(p));await DB.collection('secrets').doc(ME.uid).set({pw:p,updated:Date.now()});await DB.collection('users').doc(ME.uid).update({mustChange:false});ME.mustChange=false;$('#modal').innerHTML='';render();toast('비밀번호를 정했어요 · 이제 시작할 수 있어요')}
+    try{await AUTH.currentUser.updatePassword(PWX(p));await DB.collection('users').doc(ME.uid).update({mustChange:false});ME.mustChange=false;$('#modal').innerHTML='';render();toast('비밀번호를 정했어요 · 이제 시작할 수 있어요')}
     catch(e){console.error(e);b.disabled=false;toast(e.code==='auth/requires-recent-login'?'로그아웃 후 다시 로그인해서 바꿔 주세요':'바꾸지 못했어요')}},
 });
-function forcePw(){modal(`<div style="max-width:380px;margin:0 auto"><h3>비밀번호를 새로 정해 주세요</h3><p class="muted">처음 로그인했거나 비밀번호가 0000으로 재설정됐어요. 새 비밀번호를 정해야 시작할 수 있어요.</p><form data-form="pwfirst"><div class="f"><label>새 비밀번호 (4자 이상)</label><input type="password" name="pw" required autocomplete="new-password"></div><div class="f"><label>새 비밀번호 확인</label><input type="password" name="pw2" required autocomplete="new-password"></div><button class="btn" style="width:100%;padding:12px">비밀번호 정하고 시작하기</button></form><p style="text-align:center;margin-top:10px"><button class="btn sm line" data-act="logout">로그아웃</button></p></div>`);const x=$('#modal .x');if(x)x.remove();const mb=$('#modal .mb');if(mb)mb.removeAttribute('data-act')}
+function forcePw(){modal(`<div style="max-width:380px;margin:0 auto"><h3>비밀번호를 새로 정해 주세요</h3><p class="muted">처음 로그인했거나 임시 비밀번호로 바뀌었어요. 새 비밀번호를 정해야 시작할 수 있어요.</p><form data-form="pwfirst"><div class="f"><label>새 비밀번호 (8자 이상)</label><input type="password" name="pw" required minlength="8" autocomplete="new-password"></div><div class="f"><label>새 비밀번호 확인</label><input type="password" name="pw2" required autocomplete="new-password"></div><button class="btn" style="width:100%;padding:12px">비밀번호 정하고 시작하기</button></form><p style="text-align:center;margin-top:10px"><button class="btn sm line" data-act="logout">로그아웃</button></p></div>`);const x=$('#modal .x');if(x)x.remove();const mb=$('#modal .mb');if(mb)mb.removeAttribute('data-act')}
 
 /* ===== 회원가입 · 간편 가입 · 문자 인증 · 승인 ===== */
 const SNS_CFG={kakao:'9811bb1819791739e5f82390483586ed',naver:'rK1eBgZSLpWhGM920Jcu'};
@@ -1598,7 +1592,7 @@ function snsButtons(){return `<div class="sns">
 function signupModal(){modal(`<div style="max-width:380px;margin:0 auto"><h3 style="text-align:center">회원가입</h3>
   ${snsButtons()}<div class="or"><span>또는 아이디로 가입</span></div>
   <form data-form="signup"><div class="f"><label>아이디 (영문 · 숫자 3자 이상)</label><input name="id" required autocomplete="username" autocapitalize="off"></div>
-  <div class="f"><label>비밀번호 (4자 이상)</label><input type="password" name="pw" required autocomplete="new-password"></div>
+  <div class="f"><label>비밀번호 (8자 이상)</label><input type="password" name="pw" required minlength="8" autocomplete="new-password"></div>
   <div class="f"><label>비밀번호 확인</label><input type="password" name="pw2" required autocomplete="new-password"></div>
   <button class="btn" style="width:100%;padding:12px">다음</button></form>
   <p style="text-align:center;margin-top:12px"><button class="linkbtn" data-act="login">이미 계정이 있어요 · 로그인</button></p></div>`)}
@@ -1662,7 +1656,7 @@ Object.assign(ACT,{
 });
 Object.assign(SUB,{
   async signup(f,fd){const id=String(fd.id||'').trim().toLowerCase();if(!/^[a-z0-9._-]{3,30}$/.test(id)){toast('아이디는 영문 · 숫자 3자 이상이에요');return}
-    if(String(fd.pw).length<4){toast('비밀번호는 4자 이상이에요');return}if(fd.pw!==fd.pw2){toast('두 비밀번호가 달라요');return}
+    if(String(fd.pw).length<8){toast('비밀번호는 8자 이상이에요');return}if(fd.pw!==fd.pw2){toast('두 비밀번호가 달라요');return}
     const b=f.querySelector('button.btn');b.disabled=true;
     try{await AUTH.createUserWithEmailAndPassword(idEmail(id),PWX(fd.pw));PEND_LOGIN_ID=id}
     catch(e){b.disabled=false;toast(e.code==='auth/email-already-in-use'?'이미 있는 아이디예요':'가입하지 못했어요')}},
@@ -2031,5 +2025,6 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,h=SUB
 
 render();
 </script>
+<script src="ops.js?v=20261205"></script>
 </body>
 </html>
