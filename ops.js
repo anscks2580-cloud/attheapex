@@ -255,7 +255,8 @@ function vDsum(){
   <div class="card"><h3>${OP.y}년 흐름</h3><div style="display:flex;gap:6px;align-items:flex-end;height:150px;padding-top:10px">${rows.map(r=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px" title="${mLabel(r.m)} 수입 ${won(r.inc)} · 지출 ${won(r.ex)}"><div style="display:flex;gap:2px;align-items:flex-end;height:120px"><i style="display:block;width:8px;height:${r.inc/mx*120}px;background:var(--gold,#6fd3a8);border-radius:2px"></i><i style="display:block;width:8px;height:${r.ex/mx*120}px;background:#c9c4b8;border-radius:2px"></i></div><span class="muted" style="font-size:11px">${+r.m.slice(5)}월</span></div>`).join('')}</div><p class="muted" style="margin:6px 0 0;font-size:12px">초록 수입 · 회색 지출</p></div></div>
   <div class="card tw"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">${OP.y}년 달별 요약</h3><span class="row"><button class="btn sm line" data-act="opy" data-v="-1">◀ 작년</button><button class="btn sm line" data-act="opy" data-v="1">내년 ▶</button><button class="btn sm line" data-act="yearxl">엑셀 내려받기</button></span></div>
   <table><tr><th>달</th><th>수강료 수입</th><th>교재비</th><th>지출</th><th>순이익</th><th>재원생</th></tr>${rows.map(r=>`<tr style="${r.m===OP.m?'background:var(--acc-soft)':''}"><td><button class="linkbtn" data-act="opgo" data-v="${r.m}"><b>${+r.m.slice(5)}월</b></button></td><td>${won(r.inc)}</td><td class="muted">${won(r.book)}</td><td>${won(r.ex)}</td><td><b style="color:${r.net<0?'var(--bad)':'inherit'}">${won(r.net)}</b></td><td>${r.cnt}명</td></tr>`).join('')}
-  <tr style="font-weight:800"><td>합계</td><td>${won(T.inc)}</td><td>${won(T.book)}</td><td>${won(T.ex)}</td><td>${won(T.net)}</td><td></td></tr></table></div>`;
+  <tr style="font-weight:800"><td>합계</td><td>${won(T.inc)}</td><td>${won(T.book)}</td><td>${won(T.ex)}</td><td>${won(T.net)}</td><td></td></tr></table></div>
+  ${sheetCard()}`;
 }
 Object.assign(ACT,{opy(v){OP.y=String(+OP.y+ +v);render()},opgo(v){OP.m=v;render()},
   async yearxl(){const ms=[...Array(12)].map((_,i)=>`${OP.y}-${pad(i+1)}`);await saveBook(`에이펙스_결산_${OP.y}.xlsx`,{[OP.y+'년']:[['달','수강료 수입','교재비','지출','순이익','재원생'],...ms.map(m=>{const s=monthSum(m);return [m,s.inc,s.book,s.ex,s.net,s.cnt]})]})}});
@@ -564,7 +565,7 @@ function vDnoti(){const s=OP.fset||{},mm=TODAY.slice(0,7),sent=OP.noti.filter(n=
   ${[['pay','새 결제 알림'],['unpaid','미납 현황 알림 (10 · 20 · 30일)'],['bill','예약 청구서 누락 알림 (10 · 20 · 30일)']].map(([k,n])=>`<label class="row" style="gap:6px;color:var(--txt);margin-bottom:8px"><input type="checkbox" name="${k}" ${s[k]!==false?'checked':''}> ${n}</label>`).join('')}
   <div class="row" style="gap:8px"><button class="btn">저장</button><button type="button" class="btn line" data-act="notitest">시험 발송</button></div></form>
   <div class="card tw"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">발송 기록</h3><span class="muted">이번 달 보낸 알림 ${sent.length}건</span></div><table><tr><th>시각</th><th>종류</th><th>내용</th><th>결과</th></tr>${OP.noti.slice(0,100).map(n=>`<tr><td style="white-space:nowrap">${new Date(n.ts).toLocaleString('ko-KR')}</td><td>${esc(n.kind||'')}</td><td style="white-space:pre-line">${esc(n.text||'')}</td><td>${n.status==='보냄'?`<span class="pill ok">보냄 · ${esc(n.via||'')}</span>`:`<span class="pill warn">${esc(n.status||'')}</span>`}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">기록이 없어요</td></tr>'}</table></div>`}
-Object.assign(SUB,{async fset(f,fd){await opPut('finSettings','main',{id:'main',phone:normPhone(fd.phone),pay:!!fd.pay,unpaid:!!fd.unpaid,bill:!!fd.bill,updated:Date.now()});toast('저장했어요')}});
+Object.assign(SUB,{async fset(f,fd){await opPut('finSettings','main',{...OP.fset,id:'main',phone:normPhone(fd.phone),pay:!!fd.pay,unpaid:!!fd.unpaid,bill:!!fd.bill,updated:Date.now()});toast('저장했어요')}});
 Object.assign(ACT,{async notitest(){try{const r=await fnCall('apexNotifyTest');toast(r&&r.status==='보냄'?'시험 알림을 보냈어요':'발송 설정이 아직 끝나지 않았어요 · 기록을 확인해 주세요')}catch(e){toast(koErr(e))}}});
 
 /* =================================================================
@@ -586,6 +587,7 @@ function vDmigrate(){
   return `<h2>자료 이전 · 백업</h2><p class="desc">지금 쓰는 프로그램의 자료를 엑셀로 옮겨 와요 · 양식을 내려받아 채운 뒤 올리면 돼요 · 한 파일에 여러 시트로 올려도 시트 이름(학생 · 수납 …)을 보고 알아서 나눠 넣어요</p>
   <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="migtpl">전체 양식 한 파일로 내려받기</button><button class="btn line" data-act="migall">채운 파일 올리기 (여러 시트)</button></div></div>
   <div class="grid g3">${MIG.map(s=>`<div class="card"><h3>${s.n}</h3><p class="muted" style="font-size:12.5px;margin:0 0 10px">${s.cols.join(' · ')}</p><div class="row" style="gap:6px"><button class="btn sm line" data-act="migone" data-v="${s.k}">양식</button><button class="btn sm" data-act="migup" data-v="${s.k}">올리기</button></div></div>`).join('')}</div>
+  ${sheetCard()}
   <div class="card"><h3>백업 · 자료 돌려받기</h3><p class="muted" style="margin:0 0 10px;font-size:13.5px;line-height:1.7">모든 자료는 매일 새벽 3시에 서버에 자동으로 백업되고 35일 동안 보관돼요. 아래 버튼을 누르면 학생 · 수납 · 지출 · 급여 · 시간표 등 모든 자료를 엑셀 한 파일로 바로 받을 수 있어요.</p><button class="btn" data-act="exportall">전체 자료 엑셀로 내려받기</button></div>`;
 }
 Object.assign(ACT,{
@@ -641,6 +643,20 @@ async function migRun(k,aoa){
     await opBatch('payroll',out);return `급여명세 ${out.length}건 넣음${skip?` · ${skip}건 이미 확정됨`:''}${miss.length?' · 교직원을 먼저 넣어 주세요':''}`}
   return '';
 }
+
+/* ----- 구글 시트 내보내기 ----- */
+const SHEET_DEFAULT='1Vi45O1emHYrwEwdiwISjzmKPaujdVi1JYVYFNloikWA';
+function sheetCard(){const s=OP.fset||{},id=s.sheetId||SHEET_DEFAULT,r=s.sheetRows||{};
+  return `<div class="card"><h3>구글 시트 자동 내보내기</h3><p class="muted" style="margin:0 0 10px;font-size:13.5px;line-height:1.7">수입 · 지출 · 월 결산이 매시간 구글 시트에 자동으로 다시 쓰여요 (시트의 「수입」 「지출」 「월 결산」 탭). 시트에서 직접 고친 내용은 다음 내보내기 때 덮어써지니, 고칠 것은 홈페이지에서 고쳐 주세요.</p>
+  <div class="li"><span>연결된 시트</span><a href="https://docs.google.com/spreadsheets/d/${esc(id)}/edit" target="_blank" rel="noopener"><b>시트 열기 →</b></a></div>
+  <div class="li"><span>마지막 내보내기</span>${s.sheetAt?`<span>${new Date(s.sheetAt).toLocaleString('ko-KR')} · 수입 ${r['수입']||0}건 · 지출 ${r['지출']||0}건</span>`:'<span class="muted">아직 없음</span>'}</div>
+  ${s.sheetErr&&(s.sheetErrAt||0)>(s.sheetAt||0)?`<div class="warnbox">${esc(s.sheetErr)}</div>`:''}
+  <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="sheetsync">지금 구글 시트로 보내기</button><button class="btn line" data-act="sheetset">다른 시트로 바꾸기</button></div></div>`}
+Object.assign(ACT,{
+  async sheetsync(v,el){el.disabled=true;el.textContent='보내는 중… (처음엔 1분쯤 걸릴 수 있어요)';try{const r=await fnCall('apexSheetSync');toast(`구글 시트로 보냈어요 · 수입 ${r.sheetRows['수입']}건 · 지출 ${r.sheetRows['지출']}건`)}catch(e){toast(koErr(e))}finally{el.disabled=false;el.textContent='지금 구글 시트로 보내기'}},
+  sheetset(){modal(`<h3>내보낼 구글 시트 바꾸기</h3><p class="muted">새 시트의 공유에 <b>4641516947-compute@developer.gserviceaccount.com</b> 을 편집자로 먼저 넣어 주세요</p><form data-form="sheetset"><div class="f"><input name="url" required placeholder="https://docs.google.com/spreadsheets/d/..."></div><button class="btn" style="width:100%">저장</button></form>`)},
+});
+Object.assign(SUB,{async sheetset(f,fd){const m=String(fd.url).match(/spreadsheets\/d\/([\w-]{20,})/);if(!m){toast('구글 시트 주소가 아니에요');return}await DB.collection('finSettings').doc('main').set({id:'main',sheetId:m[1]},{merge:true});closeModal();toast('바꿨어요 · 「지금 구글 시트로 보내기」로 확인해 보세요')}});
 
 /* ---------- 입력 칸 바뀜 ---------- */
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset&&el.dataset.och;if(!k)return;
