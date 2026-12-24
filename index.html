@@ -935,7 +935,7 @@ function viewHome(){
   const W=['Grammar','Reading','Blank','Text'];
   const courses=st.classes.map((c,i)=>{const n=st.videos.filter(v=>v.classIds.includes(c.id)&&!v.teacherOnly).length;return `<button class="course" data-act="hpvideo"><div class="th" style="background:${GR[i%4]}"><span class="bd">${c.name.slice(0,2)}</span><div class="t">${esc(c.name)}</div><span class="w">${W[i%4]}</span></div><div class="bd2"><b>${esc(c.name)}</b><small>${esc(tch(c.tid).name)} · ${n}강</small></div></button>`}).join('');
   // 하단 학원 기본 정보: 값이 비어 있는 항목은 화면에 나오지 않음
-  const BIZ=[['대표',''],['사업자등록번호',''],['학원 설립·운영 등록번호',''],['주소','']];
+  const BIZ=[['설립·운영자','김민정, 백선애'],['사업자등록번호',''],['학원 설립·운영 등록번호','제2013-106호'],['등록 주소','경기도 안양시 동안구 평촌대로 130, 신세기프라자 505~507호, 508호 일부']];
   const bizLine=BIZ.filter(x=>x[1]).map(x=>`${x[0]} ${esc(x[1])}`).join(' · ');
   const body=`
   ${V==='A'?'':TEAMSEC}
