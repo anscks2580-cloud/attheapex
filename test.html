@@ -15527,13 +15527,13 @@ SUB.gcode=(f,fd)=>{const s=act().find(x=>x.code===fd.code.trim());f.reset();docu
 function sWhy(staffId,k){const s=OP.slist.find(x=>x.id===staffId)||{},R=OP.roster.find(r=>r.id===monday(TODAY)),dw=dayOf(TODAY);let rs=R?(R.rows||[]).filter(x=>x.staffId===staffId&&x.day===dw):[];if(!rs.length)rs=((ttEffective(monday(TODAY))||{}).rows||[]).filter(r=>r.day===dw&&r.tname===s.name);
   if(!rs.length)return '오늘 등록된 수업이나 근무가 없어요';const t=k==='in'?Math.min(...rs.map(r=>hm2m(r.start))):Math.max(...rs.map(r=>hm2m(r.end))),d=hm2m(now())-t;return Math.abs(d)<30?'':`시간표보다 ${Math.abs(d)>=60?Math.floor(Math.abs(d)/60)+'시간 '+(Math.abs(d)%60?Math.abs(d)%60+'분 ':''):Math.abs(d)+'분 '}${d<0?'일찍':'늦게'} ${k==='in'?'출근':'퇴근'}해요`}
 function sClock(id,by){const s=OP.slist.find(x=>x.id===id&&x.active!==false);if(!s){toast('등록된 직원이 아니에요');return}const a=OP.satt.find(x=>x.id===TODAY+'_'+id);if(a&&a.out){toast(`${s.name} 오늘은 이미 퇴근했어요`);return}
-  if(a&&by!=='본인'&&hm2m(now())-hm2m(a.in)<5){toast(`${s.name} 방금 ${a.in}에 출근을 찍었어요`);return}
+  if(a&&hm2m(now())-hm2m(a.in)<5){toast(`${s.name} 방금 ${a.in}에 출근을 찍었어요`);return}
   const k=a?'out':'in',w=sWhy(id,k);if(!w){sSave(id,by,'');return}modal(`<h3>${esc(s.name)} · ${k==='in'?'출근':'퇴근'} ${now()}</h3><p style="margin-bottom:12px">${w}. 사유를 적어 주세요.</p><form data-form="swhy"><input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="by" value="${esc(by)}"><div class="f"><label>사유</label><input name="why" required placeholder="예) 보강 수업, 자료 준비"></div><button class="btn">${k==='in'?'출근':'퇴근'} 기록</button></form>`)}
 async function sSave(id,by,why){try{const r=await clockIO(id,by);if(!r)return;if(why)await DB.collection('staffAtt').doc(TODAY+'_'+id).update({[r.startsWith('출근')?'inWhy':'outWhy']:why});toast(`${(OP.slist.find(x=>x.id===id)||{}).name} ${r} 기록했어요`)}catch(e){toast('기록하지 못했어요 · 인터넷 연결을 확인해 주세요')}}
 SUB.swhy=(f,fd)=>{if(!fd.why.trim()){toast('사유를 적어 주세요');return}closeModal();sSave(fd.id,fd.by,fd.why.trim())};
-ACT.myclock=()=>{const s=mySt();if(s)sClock(s.id,'본인')};
+ACT.myclock=()=>toast('출퇴근은 학원 입구 태블릿에 QR을 대서 찍어 주세요');
 {const _c=VIEWS.tclock;VIEWS.tclock=()=>{const s=mySt(),h=_c();if(!s)return h;const a=OP.satt.find(x=>x.id===TODAY+'_'+s.id)||{};
-  return h.replace('<div class="grid g2">',a.out?'<div class="grid g2">':`<div class="card" style="text-align:center"><h3>${a.in?'퇴근':'출근'} QR</h3><p>학원 입구 태블릿에 대면 ${a.in?'퇴근':'출근'} 시간이 자동으로 기록돼요</p><div id="qbox" class="pxqr" style="max-width:230px">${qSvg(qTok('t_'+s.id))}</div><span class="muted">30초마다 새로 바뀌어서 캡처한 화면은 쓸 수 없어요</span></div><div class="grid g2">`)}}
+  return h.replace(/<button class="btn[^"]*"[^>]*data-act="myclock">.*?<\/button>/,'<span class="muted">위 QR을 학원 입구 태블릿에 대 주세요</span>').replace('<div class="grid g2">',a.out?'<div class="grid g2">':`<div class="card" style="text-align:center"><h3>${a.in?'퇴근':'출근'} QR</h3><p>학원 입구 태블릿에 대면 ${a.in?'퇴근':'출근'} 시간이 자동으로 기록돼요</p><div id="qbox" class="pxqr" style="max-width:230px">${qSvg(qTok('t_'+s.id))}</div><span class="muted">30초마다 새로 바뀌어서 캡처한 화면은 쓸 수 없어요</span></div><div class="grid g2">`)}}
 {const _d=VIEWS.dsatt;VIEWS.dsatt=()=>{const L=OP.satt.filter(a=>a.date.slice(0,7)===OP.m&&(a.inWhy||a.outWhy)).sort(byDate);return _d()+`<div class="card"><h3>시간표와 다른 출퇴근 사유</h3>${L.map(a=>`<div class="li"><span><b>${esc((OP.slist.find(s=>s.id===a.staffId)||{}).name||'')}</b> <span class="muted">${md(a.date)}</span><br>${a.inWhy?`출근 ${esc(a.in)} · ${esc(a.inWhy)}`:''}${a.inWhy&&a.outWhy?'<br>':''}${a.outWhy?`퇴근 ${esc(a.out)} · ${esc(a.outWhy)}`:''}</span></div>`).join('')||none('이번 달에 적은 사유가 없어요')}</div>`}}
 function gStop(){GATE.on=false;if(GATE.v){(GATE.v.srcObject?GATE.v.srcObject.getTracks():[]).forEach(t=>t.stop());GATE.v.remove();GATE.v=null}}
 ACT.gcam=async()=>{if(GATE.on){gStop();render();return}try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});const v=document.createElement('video');v.playsInline=v.muted=true;v.srcObject=s;await v.play();GATE.v=v;GATE.on=true;render();gLoop()}catch(e){toast('카메라를 쓸 수 없어요 · 브라우저의 카메라 권한을 확인해 주세요')}};
@@ -15701,6 +15701,9 @@ const paint=()=>{const u=APEX_TEST.users(),L=Object.keys(u).filter(k=>u[k].role!
 bar.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='reset'){if(confirm('테스트로 넣은 내용을 모두 지우고 처음 상태로 돌릴까요?'))APEX_TEST.reset()}else go(b.dataset.t)});
 bar.addEventListener('change',e=>{if(e.target.value)go(e.target.value)});
 ACT.snsin=()=>toast('테스트판에서는 간편 로그인을 쓰지 않아요 · 아래 막대에서 계정을 골라 주세요');
+/* 카메라 없이 QR 찍기 시험 */
+const _g=VIEWS.agate;VIEWS.agate=()=>_g()+`<div class="card"><h3>테스트용: 카메라 없이 찍어 보기</h3><p class="muted" style="margin-bottom:10px">실제 홈페이지에는 없는 칸이에요. 고른 사람이 QR을 댄 것처럼 기록해요.</p><div class="row"><select id="fakeqr" aria-label="QR을 댈 사람" style="max-width:260px">${OP.slist.filter(s=>s.active!==false).map(s=>`<option value="t_${s.id}">${esc(s.name)} 선생님</option>`).join('')}${act().map(s=>`<option value="${s.id}">${esc(s.name)} 학생</option>`).join('')}</select><button class="btn" data-act="fakeqr">QR 댄 것으로 하기</button></div></div>`;
+ACT.fakeqr=()=>{const o=qRead(qTok($('#fakeqr').value));o.staff?sClock(o.staff,'출결 단말'):gHit(o.sid,'QR')};
 let last;const _r=render;render=function(){_r();const k=(ME?ME.uid:'')+Object.keys(APEX_TEST.users()).length;if(k!==last){last=k;paint()}};
 APEX_TEST.ready.then(paint)}
 
